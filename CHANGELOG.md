@@ -1,0 +1,16 @@
+# Changes
+
+## v2.1.3
+
+- Limit elevation to registration, verify the user and recheck the locked MSIX. Package only explicitly listed files.
+- Review commands before starting the imported distribution. Confirm missing tools separately and warn about plaintext credentials.
+- Offer backup and reset for invalid settings. Read Explorer preferences independently of JSON layout.
+- Support testing with a selected WSL 2 distribution. Add automated Windows builds without installation or binary publication.
+
+## v2.1.2
+
+- Focus the first enabled tab when creating multiple tabs.
+
+## v2.1.1
+
+- Bundle local agent logos for the settings window and tab preview.

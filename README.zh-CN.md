@@ -5,13 +5,13 @@
 ## 复制给你的编程助手
 
 ```text
-请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.2/INSTALL_AGENT.md
-在这台 Windows 11 电脑上，从 xiaohang007/wsl-agent-launcher 的 v2.1.2 源码检查环境并本地构建。
+请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
+在这台 Windows 11 电脑上，从 xiaohang007/wsl-agent-launcher 的 v2.1.3 源码检查环境并本地构建。
 先告诉我安装计划和权限影响，得到确认后安装或升级。首次安装按已检测的工具初始化，升级保留配置。
 核对版本、右键菜单注册和拦截情况。没有实际点击验证时请明确说明，不要代替我确认系统提示或修改安全策略。
 ```
 
-不需要安装 Skill、MCP 或注册新的账号。助手需要能访问仓库和本机 Windows PowerShell。**v2.1.2 只公开源码**，没有公开的未签名安装器。没有编译工具时，助手仍可检查环境并列出缺失项。
+不需要安装 Skill、MCP 或注册新的账号。助手需要能访问仓库和本机 Windows PowerShell。**v2.1.3 只公开源码**，没有公开的未签名安装器。没有编译工具时，助手仍可检查环境并列出缺失项。
 
 在 Windows 11 的文件夹空白处或文件夹上点右键，选择 **启动 WSL Agents**。Windows Terminal 会新开一个窗口，所有标签都进入你选择的目录。启动后默认选中最左侧的已启用标签。标签数量、顺序、命令和颜色由你决定。
 
@@ -36,7 +36,7 @@
 
 ## 构建、测试和卸载
 
-下载 [v2.1.2 源码](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.2.zip)，解压至 Windows 本地磁盘的全新目录。使用 Visual Studio 2022 Build Tools 默认安装路径，包含 x64 C++、MSVC、Roslyn、Windows SDK 以及系统 .NET Framework 4.8。源码使用 WPF 和 C++。在仓库根目录的 Windows 命令提示符运行以下命令。
+下载 [v2.1.3 源码](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.3.zip)，解压至 Windows 本地磁盘的全新目录。使用 Visual Studio 2022 或 Build Tools 2022，包含 x64 C++、MSVC、Roslyn、Windows SDK 以及系统 .NET Framework 4.8。源码使用 WPF 和 C++。在仓库根目录的 Windows 命令提示符运行以下命令。
 
 ```bat
 build.cmd
@@ -48,19 +48,19 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -Plan 
 
 ```bat
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -Initialize
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify.ps1 -ExpectedVersion 2.1.2.0
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify.ps1 -ExpectedVersion 2.1.3.0
 ```
 
 验证返回 0 表示自动检查通过，2 表示报告中列出了问题。实际右键可见性需要单独验证。详见[诊断说明](docs/troubleshooting.md)和[配置迁移](docs/configuration.md)。
 
-以下测试可选，仅供安装了 Ubuntu 的开发者使用。
+以下为可选的开发测试。另见[贡献指南](CONTRIBUTING.md)、[安全说明](SECURITY.md)和[更新记录](CHANGELOG.md)。
 
 ```bat
 CoreTest.exe
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Test.ps1
 ```
 
-build.cmd 生成 WslTrio.msix、SHA256.txt 以及测试程序。测试需要 WSL 2 Ubuntu 和 Windows Terminal。测试程序会启动临时标签并检查目录，不执行真实 AI 任务。仅在本地测试时运行这些测试文件。
+build.cmd 生成 WslTrio.msix、SHA256.txt 以及测试程序。CoreTest.exe 单独运行无需 WSL。Test.ps1 需要 Windows Terminal 和带 Bash 的可信 WSL 2 发行版，可用 -Distribution 指定。它会启动临时标签并检查目录和焦点，不执行真实 AI 任务。仅在本地测试时运行这些测试文件。
 
 开发包沿用 Local.WslTrio 身份，便于原地升级。当前是[未签名 MSIX](https://learn.microsoft.com/windows/msix/package/unsigned-package)，仅供本机测试。安装含可执行文件的未签名包需要管理员确认，可能影响所有用户。校验和仅用于发现损坏，不能替代可信签名。不要使用其他用户的管理员账号安装。Uninstall.cmd 移除当前用户的注册，卸载前请先导出配置。
 
