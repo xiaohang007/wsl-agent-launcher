@@ -21,3 +21,5 @@ WSL-Agent-Launcher*.json
 *.log
 
 dist/
+
+!package/Icons/*.png

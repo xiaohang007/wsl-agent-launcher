@@ -1,0 +1,6 @@
+Tool logos from Lobe Icons, copyright (c) 2023 LobeHub, MIT (see LICENSE.txt).
+Source: https://github.com/lobehub/lobe-icons/tree/c71762f85b4eb965f369de91a1063cd5cebbd623/packages/static-png
+Files are unmodified. The light directory uses the original names. Files
+from the dark directory have a -dark suffix added before the extension.
+Product names and trademarks belong to their respective owners.
+Shown for identification only. No affiliation or endorsement is implied.

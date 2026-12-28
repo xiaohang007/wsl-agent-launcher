@@ -147,9 +147,10 @@ internal sealed class App : Window {
         var preview=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};
         var active=cfg.agents.Where(a=>a.enabled).ToArray();
         foreach(var a in active){
-            var dot=new Border{Background=B(a.color),Height=9,Width=9,CornerRadius=new CornerRadius(3),Margin=new Thickness(0,0,8,0)};
+            var icon=AgentIcons.Create(a,true,18);
+            icon.Margin=new Thickness(0,0,8,0);
             var label=Text(a.name,13,Brushes.White,true);label.MaxWidth=140;
-            preview.Children.Add(new Border{Background=B("#2B3953"),CornerRadius=new CornerRadius(6),Padding=new Thickness(12,8,12,8),Margin=new Thickness(0,3,6,3),Child=H(dot,label),ToolTip=a.name});
+            preview.Children.Add(new Border{Background=B("#2B3953"),CornerRadius=new CornerRadius(6),Padding=new Thickness(12,8,12,8),Margin=new Thickness(0,3,6,3),BorderBrush=B(a.color),BorderThickness=new Thickness(0,0,0,2),Child=H(icon,label),ToolTip=a.name});
         }
         if(active.Length==0) preview.Children.Add(Text(T("请开启至少一个标签","Enable a tab to start"),13,Brushes.White));
         var cap=Text(T("启动预览","TAB PREVIEW")+"    ·    "+active.Length,11,B("#B9C9E5"),true);cap.Margin=new Thickness(0,0,0,4);
@@ -179,8 +180,8 @@ internal sealed class App : Window {
     void Row(Agent a){
         int index=cfg.agents.IndexOf(a);
         var grip=Text("⠿",18,muted);grip.Width=27;grip.Cursor=Cursors.SizeAll;
-        var tag=new Border{Width=33,Height=33,CornerRadius=new CornerRadius(9),Background=B(a.color),Child=Text(a.id=="wsl"?">_":a.name.Substring(0,1).ToUpper(),16,Brushes.White,true),Margin=new Thickness(0,0,12,0)};
-        ((TextBlock)tag.Child).TextAlignment=TextAlignment.Center;
+        var tag=AgentIcons.Create(a,dark,30);
+        tag.Margin=new Thickness(2,0,13,0);
         var name=Text(a.name,14,ink,true);
         var description=Text(a.Run,11.5,muted);description.ToolTip=a.Run;
         var names=new StackPanel{VerticalAlignment=VerticalAlignment.Center};names.Children.Add(name);names.Children.Add(description);
