@@ -52,3 +52,28 @@ function New-LauncherDefaults([string]$Distribution, [string[]]$Tools, [string]$
         [IO.File]::Move($temp,$Path)
     } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
 }
+
+function New-LauncherRegistrationCommand([string]$Path, [string]$Hash) {
+    if ($Hash -notmatch '\A[0-9A-Fa-f]{64}\z') { throw 'Invalid package hash.' }
+    # A fixed command, not a second execution of the checkout with administrator rights.
+    # The path is data only. Base64 keeps quotes and metacharacters out of the argument.
+    $pathData = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Path))
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $body = {
+        $ErrorActionPreference = 'Stop'
+        if ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -ne 'USER_SID') {
+            throw 'Use the same Windows account to approve installation.'
+        }
+        $path = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('PATH_DATA'))
+        $stream = [IO.File]::Open($path,'Open','Read','Read')
+        try {
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { $digest = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','') }
+            finally { $sha.Dispose() }
+            if ($digest -ne 'MSIX_HASH') { throw 'Package changed during installation.' }
+            Import-Module ($PSHOME + '\Modules\Appx\Appx.psd1') -ErrorAction Stop
+            Appx\Add-AppxPackage -Path $path -AllowUnsigned -ErrorAction Stop
+        } finally { $stream.Dispose() }
+    }
+    return $body.ToString().Replace('USER_SID',$sid).Replace('PATH_DATA',$pathData).Replace('MSIX_HASH',$Hash)
+}

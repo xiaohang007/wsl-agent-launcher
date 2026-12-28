@@ -10,6 +10,21 @@ function Assert-Rejected([scriptblock]$test,[string]$message) {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("LauncherTest-"+[guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($tmp)
 try {
+    # Exercise the exact registration command under a normal token with a harmless stand-in.
+    $sample = Join-Path $tmp "launcher's test & (1).txt"
+    [IO.File]::WriteAllText($sample,'approved fixture')
+    $digest = (Get-FileHash -LiteralPath $sample).Hash
+    $body = New-LauncherRegistrationCommand $sample $digest
+    Assert-True (!$body.Contains('"') -and !$body.Contains($sample) -and !$body.Contains('.ps1')) 'fixed UAC command'
+    $operation = 'Appx\Add-AppxPackage -Path $path -AllowUnsigned -ErrorAction Stop'
+    Assert-True ($body.Contains($operation)) 'registration operation'
+    $stub = $body.Replace($operation, 'if (!$stream.CanRead) { throw ''Stream closed'' }')
+    $result = Start-Process "$PSHOME\powershell.exe" -NoNewWindow -Wait -PassThru -ArgumentList (
+        '-NoProfile -NonInteractive -Command "' + $stub + '"')
+    Assert-True ($result.ExitCode -eq 0) 'registration argument round trip'
+    [IO.File]::WriteAllText($sample,'changed fixture')
+    Assert-Rejected { & ([scriptblock]::Create($stub)) } 'Package changed'
+    Assert-Rejected { New-LauncherRegistrationCommand $sample 'invalid' } 'Invalid package hash'
     $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
         windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
     $v = [version]'2.1.2.0'

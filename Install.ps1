@@ -2,16 +2,13 @@
 param(
     [Parameter(ParameterSetName='Verify')][switch]$VerifyOnly,
     [Parameter(ParameterSetName='Install')][switch]$Plan,
-    [Parameter(ParameterSetName='Install')][switch]$Initialize,
-    [Parameter(ParameterSetName='Elevated',Mandatory=$true)][switch]$InstallOnly,
-    [Parameter(ParameterSetName='Elevated',Mandatory=$true)][ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedHash
+    [Parameter(ParameterSetName='Install')][switch]$Initialize
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\scripts\Launcher.ps1"
 . "$PSScriptRoot\scripts\Setup.ps1"
 $target = Get-LauncherPackage $PSScriptRoot
 if ($VerifyOnly) { Write-Host "Verified MSIX $($target.version) SHA256 $($target.hash)"; return }
-if ($InstallOnly -and $ExpectedHash -ne $target.hash) { throw 'Package changed after UAC request.' }
 $info = Get-LauncherEnvironment
 $action = Get-LauncherPlan $info $target.version
 $initializeNow = $Initialize -and $action -eq 'install' -and $info.settings.state -eq 'absent'
@@ -31,19 +28,14 @@ if (!$info.ready) { throw 'Check Windows 11 x64, WSL 2 distribution and wt.exe v
 if ($info.settings.state -eq 'unreadable') { throw 'Check existing settings before upgrading.' }
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 $admin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($Initialize -and $admin) { throw 'Start -Initialize as your normal user. Only package registration needs elevation.' }
+if ($admin) { throw 'Start as your normal user. Only package registration needs elevation.' }
 if ($initializeNow) { $tools = @(Find-LauncherTools $info.selected) }
 Write-Host 'Unsigned test MSIX. Windows requires administrator approval and installation may affect all users.'
-if (!$admin) {
-    if ($InstallOnly) { throw 'Administrator approval is required for installation.' }
-    $child = Start-Process -FilePath "$PSHOME\powershell.exe" -Verb RunAs -Wait -PassThru -ArgumentList (
-        '-NoProfile -ExecutionPolicy RemoteSigned -File "' + $PSCommandPath + '" -InstallOnly -ExpectedHash ' + $target.hash
-    )
-    if ($child.ExitCode) { throw 'Installation failed. Check the AppX deployment log.' }
-} else {
-    Add-AppxPackage -Path $target.path -AllowUnsigned
-    if ($InstallOnly) { return }
-}
+$registration = New-LauncherRegistrationCommand $target.path $target.hash
+$child = Start-Process -FilePath "$PSHOME\powershell.exe" -WorkingDirectory ([Environment]::SystemDirectory) -Verb RunAs -Wait -PassThru -ArgumentList (
+    '-NoProfile -NonInteractive -Command "' + $registration + '"'
+)
+if ($child.ExitCode) { throw 'Installation failed. Check the AppX deployment log.' }
 $current = Get-AppxPackage -Name Local.WslTrio
 if (!$current -or $current.PackageFamilyName -ne $LauncherFamily -or
     [version]$current.Version -ne $target.version -or $current.Status -ne 'Ok') {
