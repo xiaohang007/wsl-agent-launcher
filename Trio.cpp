@@ -26,54 +26,48 @@ static wstring encode(const wstring& path) {
     return out;
 }
 
-static wstring arguments(const wstring& path, const wstring& systemDir) {
-    // Only base64 crosses Terminal's action separator and shell parsers.
-    wstring convert;
-    wstring folder = path;
-    if (path.size() >= 3 && iswalpha(path[0]) && path.substr(1,2)==L":\\") {
-        convert = L"p=$(/usr/bin/wslpath -u $p) && ";
-    } else {
-        for (auto prefix : {L"\\\\wsl.localhost\\Ubuntu\\", L"\\\\wsl$\\Ubuntu\\"}) {
-            if (!_wcsnicmp(path.c_str(), prefix, wcslen(prefix))) {
-                folder = path.substr(wcslen(prefix)-1);
-                for (auto& c : folder) if (c==L'\\') c=L'/';
-                break;
-            }
-        }
-        if (folder.empty() || folder.front()!=L'/') throw std::invalid_argument("unsupported");
-    }
-    const wstring encoded = encode(folder);
-    wstring args = L"-w new";
-    auto tab = [&](wstring title, wstring command) {
-        if (title != L"Codex") args += L" ;";
-        args += L" new-tab --title " + title + L" --suppressApplicationTitle -- \"" + systemDir +
-                LR"(\wsl.exe" -d Ubuntu --cd ~ --exec /bin/bash -lc "IFS= && set -f && p=$(echo )" + encoded +
-                L" | /usr/bin/base64 -d) && " + convert + L"cd -- $p && ";
-#ifdef TRIO_TEST
-        command = L"pwd -P > .test-" + title + L" && sleep 8";
-#endif
-        args += command + L"\"";
-    };
-    tab(L"Codex", L"exec ~/.local/bin/codex --sandbox=danger-full-access --ask-for-approval never");
-    tab(L"Claude", L"exec ~/.local/bin/claude --dangerously-skip-permissions");
-    tab(L"agy", L"exec ~/.local/bin/agy");
-    if (args.size()>31500) throw std::length_error("command");
-    return args;
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+
+static wstring sibling(const wchar_t* name) {
+    wchar_t path[32768];
+    DWORD n=GetModuleFileNameW(reinterpret_cast<HMODULE>(&__ImageBase),path,32768);
+    if (!n || n>=32768) throw std::runtime_error("module");
+    wstring full(path,n);
+    return full.substr(0,full.find_last_of(L'\\')+1)+name;
 }
 
+struct Options {
+    bool zh=PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_CHINESE;
+    bool menu=true;
+    Options() noexcept {
+        // A bounded read of the canonical header only. Explorer never parses commands.
+        wchar_t local[MAX_PATH];
+        if (FAILED(SHGetFolderPathW(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,local)) ||
+            !PathAppendW(local,L"WSLAgentLauncher\\settings.json")) return;
+        HANDLE f=CreateFileW(local,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+            nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if (f==INVALID_HANDLE_VALUE) return;
+        char head[80]={}; DWORD n=0;
+        ReadFile(f,head,79,&n,nullptr); CloseHandle(f);
+        if(strstr(head,"\"language\":\"en\"")) zh=false;
+        if(strstr(head,"\"language\":\"zh\"")) zh=true;
+        menu=!strstr(head,"\"menu\":false");
+    }
+};
 static HRESULT launch(const wstring& folder) {
-    PWSTR local = nullptr;
-    HRESULT hr = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
-    if (FAILED(hr)) return hr;
-    std::unique_ptr<wchar_t,TaskFree> owner(local);
-    wstring wt = wstring(local) + L"\\Microsoft\\WindowsApps\\wt.exe";
+#ifdef TRIO_TEST
+    auto program=sibling(L"CoreTest.exe");
+    auto line=L"\""+program+L"\" \""+folder+L"\"";
+#else
+    auto program=sibling(L"Trio.exe");
+    auto line=L"\""+program+L"\" --launch "+encode(folder);
+#endif
     wchar_t sys[MAX_PATH];
-    UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+    UINT n=GetSystemDirectoryW(sys, MAX_PATH);
     if (!n || n>=MAX_PATH) return E_FAIL;
-    auto line = L"\"" + wt + L"\" " + arguments(folder,sys);
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(wt.c_str(),line.data(),nullptr,nullptr,FALSE,0,nullptr,sys,&si,&pi))
+    if (!CreateProcessW(program.c_str(),line.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,sys,&si,&pi))
         return HRESULT_FROM_WIN32(GetLastError());
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
@@ -96,18 +90,21 @@ public:
     IFACEMETHODIMP SetSite(IUnknown* s) override { site=s; return S_OK; }
     IFACEMETHODIMP GetSite(REFIID id, void** out) override { return site ? site->QueryInterface(id,out) : E_FAIL; }
     IFACEMETHODIMP GetTitle(IShellItemArray*, PWSTR* out) override {
-        return SHStrDupW(L"启动 WSL 三联终端（高权限）",out);
+        return SHStrDupW(Options().zh ? L"启动 WSL Agents" : L"Launch WSL Agents",out);
     }
     IFACEMETHODIMP GetToolTip(IShellItemArray*, PWSTR* out) override {
-        return SHStrDupW(L"Codex / Claude / agy · 仅用于可信目录",out);
+        return SHStrDupW(Options().zh ? L"仅在可信目录中启动已配置的标签" : L"Open configured tabs in trusted folders only",out);
     }
-    IFACEMETHODIMP GetIcon(IShellItemArray*, PWSTR* out) override { *out=nullptr; return E_NOTIMPL; }
+    IFACEMETHODIMP GetIcon(IShellItemArray*, PWSTR* out) override {
+        try { return SHStrDupW((sibling(L"Trio.exe")+L",0").c_str(),out); }
+        catch (...) { *out=nullptr; return E_NOTIMPL; }
+    }
     IFACEMETHODIMP GetCanonicalName(GUID* id) override { *id=__uuidof(Trio); return S_OK; }
     IFACEMETHODIMP GetFlags(EXPCMDFLAGS* f) override { *f=ECF_DEFAULT; return S_OK; }
     IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** e) override { *e=nullptr; return E_NOTIMPL; }
     IFACEMETHODIMP GetState(IShellItemArray* items, BOOL, EXPCMDSTATE* state) override {
         DWORD n=0;
-        *state=(items && (FAILED(items->GetCount(&n)) || n>1)) ? ECS_HIDDEN : ECS_ENABLED;
+        *state=!Options().menu || (items && (FAILED(items->GetCount(&n)) || n>1)) ? ECS_HIDDEN : ECS_ENABLED;
         return S_OK;
     }
     IFACEMETHODIMP Invoke(IShellItemArray* items, IBindCtx*) override {
@@ -119,7 +116,7 @@ public:
                 if (SUCCEEDED(launch(path))) return S_OK;
             }
         } catch (...) {}
-        MessageBoxW(nullptr,L"请检查目录和 Windows Terminal。支持本机盘符和 Ubuntu 目录。",L"WSL Trio",MB_ICONERROR);
+        MessageBoxW(nullptr,Options().zh ? L"无法启动，请检查目录。" : L"Cannot launch. Check the folder.",L"WSL Agent Launcher",MB_ICONERROR);
         return E_FAIL;
     }
 };

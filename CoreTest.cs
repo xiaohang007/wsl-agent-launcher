@@ -1,0 +1,35 @@
+using System;
+using System.IO;
+using System.Linq;
+using Launcher;
+class CoreTest {
+    static void Check(bool ok){if(!ok)throw new Exception("Assertion failed");}
+    static void Reject(Action test){try{test();}catch(InvalidDataException){return;}throw new Exception("invalid import accepted");}
+    static void Main(string[] args){
+        var c=Config.Defaults(true);
+        Console.WriteLine(string.Join(",",Terminal.Distros()));
+        Console.WriteLine(string.Join(",",Terminal.Detect(c.distribution)));
+        var file=Path.GetTempFileName();
+        try {
+            c.Write(file);
+            c=Config.Read(file);
+            Check(c.agents[0].Run.Contains("never") && c.agents[1].Run.Contains("skip-permissions"));
+            Check(c.agents.Count==8 && c.agents.Count(a=>a.enabled)==3);
+            c.agents.Reverse();
+            c.Write(file); Check(Config.Read(file).agents[0].id=="wsl");
+            c.version=99; Reject(c.Validate); c.version=1;
+            c.distribution="Ubuntu; whoami"; Reject(c.Validate); c.distribution="Ubuntu";
+            c.agents[0].name="bad; cmd"; Reject(c.Validate);
+            c.agents.Clear();
+            foreach(string name in new[]{"Codex","Claude","agy"}) {
+                var a=Config.Preset(8); a.enabled=true; a.name=name; a.command="pwd -P > .test-"+name+"; sleep 8"; c.agents.Add(a);
+            }
+            c.Write(file); c=Config.Read(file);
+            var line=Terminal.Arguments(c,@"C:\测试 $(false); &");
+            Check(!line.Contains("false") && !line.Contains("pwd -P") && line.Contains("--title \"Claude\""));
+            if(args.Length==1) Terminal.Launch(c,args[0]);
+            c.agents[0].command="tool --token abc"; Reject(c.Validate);
+            Console.WriteLine("PASS");
+        }finally{File.Delete(file);}
+    }
+}
