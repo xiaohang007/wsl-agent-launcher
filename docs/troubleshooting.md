@@ -1,0 +1,21 @@
+# Troubleshooting / 故障诊断
+
+Run scripts/diagnose.ps1 from 64-bit Windows PowerShell. Add -ProbeTools only when the selected WSL login environment is trusted. The probe does not run agent commands. scripts/verify.ps1 includes the probe. Exit 2 means one or more checks reported a problem. A script error is a separate failure.
+
+| Issue | Action / 处理 |
+|---|---|
+| unsupportedPlatform | Use Windows 11 x64 and 64-bit PowerShell. 检查系统和 PowerShell 架构。 |
+| terminalAliasMissing | Check Windows Terminal and the wt.exe execution alias. 检查终端安装和应用执行别名。 |
+| wsl2Missing / distributionMissing | Inspect wsl.exe -l -v and select an installed WSL 2 distro. 选择已安装的 WSL 2 发行版。 |
+| notInstalled / versionMismatch | Verify the account and intended package. 检查 Windows 账号和目标版本。 |
+| unexpectedIdentity / packageUnhealthy / registrationIncomplete | Stop and inspect AppX deployment logs and package source. 检查包来源、文件和应用部署日志。 |
+| checkSettings | Preserve the original file and inspect locally. 不要覆盖现有配置或上传私密内容。 |
+| menuDisabled / noEnabledTabs | Check the menu toggle or enable a tab in Settings. 检查菜单开关和启用的标签。 |
+| menuBlocked | HKCU applies to the user, HKLM to the machine. Review with the device administrator. 请联系设备管理员核实限制来源。 |
+| probeFailed / enabledToolsMissing | Check Bash and PATH in the selected distro. Disable missing presets or install separately. 确认工具安装在所选 Linux 环境中。 |
+
+The pcManagerRecord field means a management record exists. It does not identify the writer of a Windows restriction. A record can exist while the menu works. Do not remove registry entries or disable antivirus based on this signal.
+
+电脑管家有记录不代表生效拦截，也不能证明是谁写入的。若未拦截但菜单消失，运行 RefreshMenu.cmd 后，在实际使用的资源管理器窗口重新右键文件夹空白处。刷新不会关闭文件夹或解除限制。
+
+If no block is active, run RefreshMenu.cmd and try the original Explorer window. Confirm the folder background and selected-folder menus independently. A stale Explorer process can differ from a newly opened window. Registration checks never click a menu or start a real agent.
