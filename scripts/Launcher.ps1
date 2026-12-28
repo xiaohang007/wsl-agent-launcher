@@ -9,11 +9,21 @@ function Get-LauncherSettings([string]$Path) {
     try {
         if ((Get-Item -LiteralPath $Path).Length -gt 512KB) { throw 'Size' }
         $s = [IO.File]::ReadAllText($Path) | ConvertFrom-Json -ErrorAction Stop
-        if ($s.version -ne 1 -or $s.menu -isnot [bool] -or $s.agents -isnot [array] -or
+        if ($s.version -isnot [int] -or $s.language -isnot [string] -or $s.language -cnotin 'auto','en','zh' -or
+            $s.distribution -isnot [string] -or $s.version -ne 1 -or $s.menu -isnot [bool] -or $s.agents -isnot [array] -or
             $s.agents.Count -notin (1..48) -or $s.distribution -notmatch '^[a-z0-9][a-z0-9._ -]{0,100}$') { throw 'Schema' }
         $enabled = @()
         foreach ($a in $s.agents) {
-            if ($a.id -cnotin ($LauncherIds + 'custom') -or $a.enabled -isnot [bool]) { throw 'Agent' }
+            if ($a.id -isnot [string] -or $a.name -isnot [string] -or
+                $a.name -cnotmatch '\A[\p{L}\p{N}][\p{L}\p{N} ._+#()-]{0,31}\z' -or $a.name.EndsWith(' ') -or
+                $a.color -isnot [string] -or $a.color -notmatch '\A#[0-9a-f]{6}\z' -or
+                $a.permission -isnot [string] -or ($a.permission -cne 'default' -and
+                ($a.permission -cne 'full' -or $a.id -cnotin 'codex','claude','agy')) -or
+                $a.id -cnotin ($LauncherIds + 'custom') -or $a.enabled -isnot [bool]) { throw 'Agent' }
+            if ($a.id -ceq 'custom') {
+                if ($a.command -isnot [string] -or [string]::IsNullOrWhiteSpace($a.command) -or
+                    $a.command.Length -gt 1024 -or $a.command -match '[\p{Cc}\p{Cf}]') { throw 'Command' }
+            } elseif ($null -ne $a.command) { throw 'Unexpected command' }
             if ($a.enabled) { $enabled += $a.id }
         }
         return @{state='present'; distribution=$s.distribution; menu=$s.menu; enabled=$enabled}
@@ -130,7 +140,7 @@ function Get-LauncherReport([switch]$ProbeTools,[string]$ExpectedVersion) {
         if (!$settings.menu) { $issues += 'menuDisabled' }
         if (!$settings.enabled.Count) { $issues += 'noEnabledTabs' }
     }
-    if ($ProbeTools -and $envInfo.wsl -and $envInfo.selected -in $envInfo.distributions) {
+    if ($ProbeTools -and $envInfo.settings.state -ne 'unreadable' -and $envInfo.wsl -and $envInfo.selected -in $envInfo.distributions) {
         try {
             $tools = @(Find-LauncherTools $envInfo.selected)
             $checked = $true

@@ -27,12 +27,12 @@ try {
     Assert-Rejected { New-LauncherRegistrationCommand $sample 'invalid' } 'Invalid package hash'
     $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
         windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
-    $v = [version]'2.1.2.0'
+    $v = [version]'2.1.3.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'install') 'fresh install'
     $info.installed=$true
     $info.version='2.0.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'upgrade') 'upgrade'
-    $info.version='2.1.2.0'
+    $info.version='2.1.3.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'verify') 'same version'
     Assert-Rejected {Get-LauncherPlan $info '2.0.0.0'} 'downgrade'
     $info.expectedIdentity=$false
@@ -46,6 +46,10 @@ try {
     Assert-True ($before.StartsWith('{"language":"auto","menu":true,') -and !$before.Contains('"full"')) 'canonical safe defaults'
     New-LauncherDefaults Debian @('wsl') $path
     Assert-True ($before -ceq [IO.File]::ReadAllText($path)) 'preserve existing settings'
+    $invalid = $before | ConvertFrom-Json
+    $invalid.agents[-1].permission='full'
+    [IO.File]::WriteAllText($path,($invalid | ConvertTo-Json -Depth 6))
+    Assert-True ((Get-LauncherSettings $path).state -eq 'unreadable') 'unsupported permission'
     $fallback = Join-Path $tmp 'fallback.json'
     New-LauncherDefaults Ubuntu @('wsl') $fallback
     Assert-True (((Get-LauncherSettings $fallback).enabled -join ',') -eq 'wsl') 'Bash fallback'

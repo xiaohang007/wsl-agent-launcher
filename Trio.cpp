@@ -4,6 +4,7 @@
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <wincrypt.h>
+#include <winrt/Windows.Data.Json.h>
 #include <wrl/module.h>
 #include <string>
 #include <memory>
@@ -39,19 +40,35 @@ static wstring sibling(const wchar_t* name) {
 struct Options {
     bool zh=PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_CHINESE;
     bool menu=true;
+
+    void parse(std::string_view text) {
+        // Only top-level settings control Explorer. Ignore key order, indentation and a UTF-8 BOM.
+        if (text.substr(0,3)=="\xEF\xBB\xBF") text.remove_prefix(3);
+        auto json=winrt::Windows::Data::Json::JsonObject::Parse(winrt::to_hstring(text));
+        auto lang=json.GetNamedString(L"language",L"auto");
+        if(lang==L"en") zh=false;
+        if(lang==L"zh") zh=true;
+        menu=json.GetNamedBoolean(L"menu",true);
+    }
+
     Options() noexcept {
-        // A bounded read of the canonical header only. Explorer never parses commands.
-        wchar_t local[MAX_PATH];
-        if (FAILED(SHGetFolderPathW(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,local)) ||
-            !PathAppendW(local,L"WSLAgentLauncher\\settings.json")) return;
-        HANDLE f=CreateFileW(local,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
-            nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
-        if (f==INVALID_HANDLE_VALUE) return;
-        char head[80]={}; DWORD n=0;
-        ReadFile(f,head,79,&n,nullptr); CloseHandle(f);
-        if(strstr(head,"\"language\":\"en\"")) zh=false;
-        if(strstr(head,"\"language\":\"zh\"")) zh=true;
-        menu=!strstr(head,"\"menu\":false");
+        try {
+            PWSTR raw=nullptr;
+            if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&raw))) return;
+            std::unique_ptr<wchar_t,TaskFree> local(raw);
+            auto path=wstring(raw)+L"\\WSLAgentLauncher\\settings.json";
+            auto file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+            if(file==INVALID_HANDLE_VALUE) return;
+            winrt::handle owner(file);
+            LARGE_INTEGER size{};
+            if(!GetFileSizeEx(file,&size) || size.QuadPart<=0 || size.QuadPart>512*1024) return;
+            std::string data(static_cast<size_t>(size.QuadPart),'\0');
+            DWORD n=0;
+            if(ReadFile(file,data.data(),static_cast<DWORD>(data.size()),&n,nullptr) && n==data.size()) parse(data);
+        } catch (...) {
+            // The settings UI handles recovery. Never propagate exceptions to the shell.
+        }
     }
 };
 static HRESULT launch(const wstring& folder) {
@@ -129,7 +146,15 @@ STDAPI DllCanUnloadNow() { return Server::GetModule().GetObjectCount() ? S_FALSE
 #ifdef TRIO_TEST
 int wmain(int argc, wchar_t** argv) {
     if (argc!=2) return 1;
-    CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
+    if(FAILED(RoInitialize(RO_INIT_SINGLETHREADED)))return 2;
+    if(wcscmp(argv[1],L"--test-options")==0) {
+        Options o;
+        o.parse(R"({"extra":{"menu":true,"language":"zh"},"long":"0123456789012345678901234567890123456789",
+                        "menu" : false, "language" : "en"})");
+        if(o.menu || o.zh) return 3;
+        o.parse(R"({"language":"zh","menu":true})");
+        return o.menu && o.zh ? 0 : 4;
+    }
     ComPtr<IClassFactory> factory;
     ComPtr<IExplorerCommand> cmd;
     ComPtr<IShellItem> folder;
