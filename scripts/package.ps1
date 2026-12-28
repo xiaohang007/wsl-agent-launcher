@@ -1,4 +1,5 @@
 # Build a local installer archive from an explicit list, never from a working directory glob.
+param([switch]$Personal)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 . "$PSScriptRoot\Setup.ps1"
@@ -8,11 +9,18 @@ if ($package.version -ne [version]$version) { throw 'Stale package. Run build.cm
 $files = @('WslTrio.msix','SHA256.txt','Install.cmd','Install.ps1','Uninstall.cmd',
     'CheckMenu.cmd','CheckMenu.ps1','RefreshMenu.cmd','RefreshMenu.ps1',
     'scripts/Launcher.ps1','scripts/Setup.ps1','scripts/diagnose.ps1','scripts/verify.ps1',
-    'docs/screenshots/context-menu.png','docs/screenshots/terminal.png','docs/screenshots/settings.png',
-    'README.md','README.en.md','package/Icons/NOTICE.txt','package/Icons/LICENSE.txt','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','INSTALL_AGENT.md','docs/troubleshooting.md','docs/configuration.md','LICENSE')
+    'package/Icons/NOTICE.txt','package/Icons/LICENSE.txt','LICENSE')
+$suffix = ''
+if ($Personal) {
+    $suffix = '-Personal'
+    $files += 'QuickStart.txt'
+} else {
+    $files += @('docs/screenshots/context-menu.png','docs/screenshots/terminal.png','docs/screenshots/settings.png',
+    'README.md','README.en.md','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','INSTALL_AGENT.md','docs/troubleshooting.md','docs/configuration.md')
+}
 $dist = Join-Path $root 'dist'
 [void][IO.Directory]::CreateDirectory($dist)
-$file = Join-Path $dist "WSL-Agent-Launcher-$($package.version.ToString(3))-x64.zip"
+$file = Join-Path $dist "WSL-Agent-Launcher-$($package.version.ToString(3))-x64$suffix.zip"
 $temp = "$file.$([guid]::NewGuid()).tmp"
 try {
     $zip = [IO.Compression.ZipFile]::Open($temp,'Create')
