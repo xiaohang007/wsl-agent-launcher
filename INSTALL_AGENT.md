@@ -18,7 +18,7 @@ git rev-parse HEAD
 git status --short
 ```
 
-If Git is unavailable, use the [tagged source archive](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.3.zip). A source archive is not an installer. This release is source-only. No unsigned binary is published. Build from a clean local directory. Do not disable execution policies or remove security markings to work around a refusal.
+If Git is unavailable, use the [tagged source archive](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.3.zip). A source archive is not an installer. This runbook covers source builds. A [separate unsigned installer preview](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.1.3) is available for manual installation. Build from a clean local directory. Do not disable execution policies or remove security markings to work around a refusal.
 
 ## 2. Inspect the machine before making changes
 

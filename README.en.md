@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · English
 
+**[Download for Windows 11 x64](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.3/WSL-Agent-Launcher-2.1.3-x64-Personal.zip)** · [v2.1.3 preview](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.1.3) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.3/WSL-Agent-Launcher-2.1.3-x64-Personal.zip.sha256)
+
 Right-click a folder or the blank space inside it on Windows 11 and choose **Launch WSL Agents**. Windows Terminal opens one new window with a tab for each tool. All tabs start in that folder, with the leftmost tab selected.
 
 **Open settings** by pressing `Win`, searching for `WSL Agent Launcher`, and pressing Enter.
@@ -23,7 +25,14 @@ The screenshots show a personal setup with full access enabled. New installation
 
 You need Windows 11 x64, Windows Terminal, and a WSL 2 distribution with Bash. Install your command-line tools inside WSL and sign in as needed.
 
-Only source code is published. Copy this prompt into a coding assistant that can access GitHub and Windows PowerShell on your PC. No additional Skill is required.
+Download the ZIP above, verify its SHA256, extract all files and double-click **Install.cmd**. No compiler is required. Fresh installs default to Codex, Claude and agy. Upgrades preserve your settings.
+
+The locally built [MSIX is unsigned](https://learn.microsoft.com/windows/msix/package/unsigned-package). Installation requires administrator approval from your current Windows account and may affect other users on this PC.
+
+<details>
+<summary>Optional build from source with a coding assistant</summary>
+
+Copy this prompt into a coding assistant that can access GitHub and Windows PowerShell on your PC. No additional Skill is required.
 
 ```text
 Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
@@ -34,7 +43,7 @@ Verify the version, menu registration and restrictions. Tell me whether you actu
 Leave Windows prompts and workspace trust decisions to me. Do not change security policies.
 ```
 
-The locally built [MSIX is unsigned](https://learn.microsoft.com/windows/msix/package/unsigned-package). Installation requires administrator approval from your current Windows account and may affect other users on this PC.
+</details>
 
 ## Choose your tools
 

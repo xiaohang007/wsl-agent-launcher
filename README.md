@@ -2,6 +2,8 @@
 
 简体中文 · [English](README.en.md)
 
+**[下载 Windows 11 x64 安装包](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.3/WSL-Agent-Launcher-2.1.3-x64-Personal.zip)** · [v2.1.3 预发布版](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.1.3) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.3/WSL-Agent-Launcher-2.1.3-x64-Personal.zip.sha256)
+
 在 Windows 11 的文件夹空白处或文件夹图标上点右键，选择 **启动 WSL Agents**。Windows Terminal 会打开一个新窗口，每个工具占一个标签页，都在你选中的目录里启动。默认选中最左侧的标签页。
 
 **打开设置**　按 `Win` 键，搜索 `WSL Agent Launcher`，按回车。
@@ -23,7 +25,14 @@
 
 需要 Windows 11 x64、Windows Terminal 和带 Bash 的 WSL 2 发行版。请先在 WSL 里安装所需的命令行工具，按需登录。
 
-目前只提供源码。把下面这段话复制给能访问 GitHub 和本机 Windows PowerShell 的编程助手，让它帮你检查环境并安装。无需额外安装 Skill。
+下载上方 ZIP，核对 SHA256 后完整解压，双击 **Install.cmd**。无需安装 Visual Studio。首次安装默认开启 Codex、Claude 和 agy，升级保留原配置。
+
+本地生成的 [MSIX 安装包未签名](https://learn.microsoft.com/windows/msix/package/unsigned-package)，需要用当前 Windows 账号确认管理员权限，安装可能影响本机其他用户。
+
+<details>
+<summary>可选：让编程助手从源码构建</summary>
+
+把下面这段话复制给能访问 GitHub 和本机 Windows PowerShell 的编程助手，让它帮你检查环境并安装。无需额外安装 Skill。
 
 ```text
 请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
@@ -33,7 +42,7 @@
 请说明是否实际验证了右键菜单。系统提示和工作区信任由我确认，不要修改安全策略。
 ```
 
-本地生成的 [MSIX 安装包未签名](https://learn.microsoft.com/windows/msix/package/unsigned-package)，需要用当前 Windows 账号确认管理员权限，安装可能影响本机其他用户。
+</details>
 
 ## 选择要启动的工具
 
