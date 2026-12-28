@@ -16,3 +16,6 @@ SHA256.txt
 settings.json
 *.local.json
 .env*
+WSL-Agent-Launcher*.json
+*.tmp
+*.log

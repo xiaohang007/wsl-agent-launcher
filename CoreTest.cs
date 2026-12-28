@@ -17,6 +17,15 @@ class CoreTest {
             Check(c.agents.Count==8 && c.agents.Count(a=>a.enabled)==3);
             c.agents.Reverse();
             c.Write(file); Check(Config.Read(file).agents[0].id=="wsl");
+            c.language="en"; c.menu=false; c.Write(file);
+            var restored=Config.Read(file);
+            Check(!restored.menu && restored.language=="en");
+            string header=File.ReadAllText(file).Replace(" ","").Replace("\r","").Replace("\n","");
+            Check(header.StartsWith("{\"language\":\"en\",\"menu\":false"));
+            c.agents[0].command="echo unexpected"; Reject(c.Validate); c.agents[0].command=null;
+            c.agents[0].permission="full"; Reject(c.Validate); c.agents[0].permission="default";
+            c.agents[0].name="终端 1"; c.Write(file);
+            Check(Config.Read(file).agents[0].name=="终端 1");
             c.version=99; Reject(c.Validate); c.version=1;
             c.distribution="Ubuntu; whoami"; Reject(c.Validate); c.distribution="Ubuntu";
             c.agents[0].name="bad; cmd"; Reject(c.Validate);
@@ -27,6 +36,12 @@ class CoreTest {
             c.Write(file); c=Config.Read(file);
             var line=Terminal.Arguments(c,@"C:\测试 $(false); &");
             Check(!line.Contains("false") && !line.Contains("pwd -P") && line.Contains("--title \"Claude\""));
+            var pair=Config.Defaults();
+            pair.agents.RemoveAt(2);
+            pair.agents.Reverse();
+            var two=Terminal.Arguments(pair,@"C:\");
+            Check(two.Split(new[]{"new-tab"},StringSplitOptions.None).Length==3);
+            Check(two.IndexOf("Claude Code")<two.IndexOf("Codex"));
             if(args.Length==1) Terminal.Launch(c,args[0]);
             c.agents[0].command="tool --token abc"; Reject(c.Validate);
             Console.WriteLine("PASS");

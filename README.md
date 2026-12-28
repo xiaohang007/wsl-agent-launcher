@@ -1,35 +1,53 @@
-# WSL Trio
+# WSL Agent Launcher
 
-适用于本机 Windows 11 x64、Windows Terminal 和 WSL2 Ubuntu。右键文件夹或文件夹空白，点「启动 WSL 三联终端（高权限）」。设计为新版一级菜单，无需按 Shift。每次新开一个窗口，依次创建三个标签。
+在 Windows 11 的文件夹空白处或文件夹上点右键，选择 **启动 WSL Agents**。Windows Terminal 会新开一个窗口，所有标签都进入你选择的目录。标签数量、顺序、命令和颜色由你决定。
 
-| 标签 | Ubuntu 内执行的命令 |
-|---|---|
-| Codex | `~/.local/bin/codex --sandbox=danger-full-access --ask-for-approval never` |
-| Claude | `~/.local/bin/claude --dangerously-skip-permissions` |
-| agy | `~/.local/bin/agy` |
+[English](#english) · [MIT](LICENSE)
 
-**只在信任的文件夹使用。** Codex 关闭沙箱并跳过命令审批，Claude 跳过权限询问。它们可能改写用户可访问的 Linux 和 Windows 文件。菜单本身不会请求管理员身份运行 CLI。使用 Ubuntu 默认用户和 Bash 登录环境。目录支持 Windows 盘符、\\wsl.localhost\Ubuntu 和 \\wsl$\Ubuntu，不支持常规网络共享。三个进程都在同一目录操作，留意同时编辑同一文件的冲突。
+## 开始使用
 
-## 安装与卸载
+1. 准备 Windows 11 x64、Windows Terminal 和一个装有 Bash 的 WSL 2 发行版。请在 WSL 内安装并登录你需要的 CLI。启动器不负责下载工具或管理账号。
+2. 按下文从源码构建，或解压自己信任的本机构建包。双击 Install.cmd。安装成功后会自动检查并刷新菜单，不强制关闭窗口。
+3. 从开始菜单打开 **WSL Agent Launcher**，选择发行版。拖动左侧手柄或使用箭头排序，打开或关闭标签。铅笔按钮可编辑或删除，添加标签可以重复使用同一工具。所有更改自动保存在本机。
+4. 用 **测试启动** 选择可信目录，或在资源管理器中直接点右键。退出设置不影响右键启动，无需常驻后台。
 
-1. 使用本机构建目录或完整解压。检查 Install.cmd、Install.ps1 和 SHA256.txt。校验值可发现包损坏，不能代替发布者签名。
-2. 双击 Install.cmd。脚本先校验包，再请求 UAC 确认，调用 Add-AppxPackage -AllowUnsigned。安装成功后，安装脚本会自动检查并刷新右键菜单。刷新不需要额外授权，不会关闭文件夹窗口、重启资源管理器或解除系统拦截。按[微软的未签名 MSIX 说明](https://learn.microsoft.com/windows/msix/package/unsigned-package)，含本机可执行文件的未签名包需要管理员权限，安装可能影响所有用户。只供本机测试。不要以其他用户的管理员账号安装。若系统策略禁止安装，请保留策略。
-3. 如菜单没有显示，先双击 CheckMenu.cmd 核对两个菜单注册和用户级、系统级拦截记录。它只读取配置。若存在拦截，请联系设备管理员核实来源。没有拦截时，双击 RefreshMenu.cmd 通知资源管理器刷新，再重新右键空白处。此操作不会关闭窗口或修改注册表。双击 Uninstall.cmd 移除当前用户的注册。其他已注册的用户需单独移除。
+预设包含 Codex、Claude Code、Antigravity CLI、OpenCode、Qoder、DeepSeek Harness、GitHub Copilot 和普通 WSL Bash。预设只负责启动对应程序，检测到命令不代表已登录或版本兼容。未检测到的工具请先关闭，或通过自定义标签指定安装路径。支持本地盘符及所选发行版的 WSL 共享目录。实际可启动的标签数也受 Windows 命令行长度限制。
 
-脚本不添加证书，不修改全局脚本策略，不强制结束资源管理器。RemoteSigned 仅对本次 PowerShell 进程生效。已在本机实测安装及文件夹空白处的一级菜单，卸载尚未实测。
+**仅在信任的目录启用完全访问。** 初次安装默认使用各工具的常规权限。1.x 升级时可以选择保留原来的 Codex、Claude 完全访问权限和 agy 默认权限。完全访问可能允许工具在没有操作确认的情况下修改项目之外的文件。各 CLI 的目录信任提示仍由工具控制。
 
-## 构建与验证
+## 本地 JSON 迁移
 
-使用 Visual Studio 2022 Build Tools 的 x64 C++ 工具和 Windows SDK 运行 build.cmd。构建会覆盖本地 MSIX 和 SHA256.txt。在 Windows PowerShell 中运行以下命令检查包和窗口，测试版只执行 pwd 和短暂等待，不运行 AI 工具。
+- 旧电脑点 **导出 JSON**，将文件复制到新电脑后点 **导入 JSON**。配置包含语言、发行版、菜单开关和有序标签列表。没有云同步或账户系统。
+- 在预览中确认目标发行版、标签和完整命令。找不到原发行版时会提示替代项，缺失的预设工具保留但关闭。确认导入后替换当前配置，取消不会更改设置。
+- 自定义命令是可执行的 Bash 代码。导入不会运行这些命令，启动标签时才会执行。含自定义命令或完全访问权限的导入必须额外勾选确认。
+- JSON 是明文。程序不读取工具的凭据文件，但会保存你输入的命令。不要填写令牌或密码，使用环境变量并在分享前检查导出文件。内置检测无法识别所有密钥。
+- **恢复默认** 会移除自定义标签，重置权限、菜单和语言，保留当前发行版。建议操作前导出配置。诊断窗口会列出运行中的应用使用的配置路径。
 
-    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Test.ps1
+## 构建、测试和卸载
 
-Probe.exe 从同一份 C++ 源码编译，直接通过 COM 类工厂调用文件夹命令。测试使用独立临时目录。正式包仅包含 DLL、空入口程序、清单和两张图标。右键路径编码后传入固定命令，禁用 Bash 分词和通配符展开。转换和进入目录成功后才调用 CLI。
+使用 Visual Studio 2022 Build Tools 默认安装路径，包含 x64 C++、MSVC、Roslyn、Windows SDK 以及系统 .NET Framework 4.8。源码使用 WPF 和 C++。在仓库根目录的 Windows 命令提示符运行以下命令。
 
-## GitHub 调研
+```bat
+build.cmd
+CoreTest.exe
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Test.ps1
+```
 
-- [rightclick-cli](https://github.com/avencadigital/rightclick-cli) 提供多个 CLI 入口。
-- [agentic-cli-toolkit](https://github.com/SyDRoX/agentic-cli-toolkit) 有多窗口和标签预设，未找到满足此流程的默认菜单。
-- [open-in-code-cli](https://github.com/Yuerchu/open-in-code-cli/tree/c686a10415d92dd3983db5123add8315e5a38b87) 最接近。对该版本的安装、卸载和启动代码做了静态检查。安装脚本会提权、删除同名旧注册表项、信任本机自签证书并强制重启 Explorer。这些行为本身无法证明恶意。没有运行其脚本或使用其二进制文件。
+build.cmd 生成 WslTrio.msix、SHA256.txt 以及测试程序。测试需要 WSL 2 Ubuntu 和 Windows Terminal。测试程序会启动临时标签并检查目录，不执行真实 AI 任务。仅在本地测试时运行这些测试文件。
 
-未发现完全匹配的实现。独立实现使用微软的 [Explorer 扩展机制](https://learn.microsoft.com/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer) 和 [Terminal 命令行](https://learn.microsoft.com/windows/terminal/command-line-arguments)。
+开发包沿用 Local.WslTrio 身份，便于原地升级。当前是[未签名 MSIX](https://learn.microsoft.com/windows/msix/package/unsigned-package)，仅供本机测试。安装含可执行文件的未签名包需要管理员确认，可能影响所有用户。校验和仅用于发现损坏，不能替代可信签名。不要使用其他用户的管理员账号安装。Uninstall.cmd 移除当前用户的注册，卸载前请先导出配置。
+
+如菜单缺失，先使用 **诊断** 或 CheckMenu.cmd 检查注册及用户、机器两级的扩展拦截记录。若被拦截，请联系设备管理员。没有拦截时可用 **刷新菜单** 或 RefreshMenu.cmd 后重新右键。程序不会自动解除拦截、添加证书或重启资源管理器。
+
+## English
+
+Right-click a folder or its background and choose **Launch WSL Agents**. One new Windows Terminal window opens in that directory with your tabs in order. Use **WSL Agent Launcher** in Start to select a WSL 2 distribution, reorder or duplicate tabs, change their colors and permissions, or add a custom Bash command. Changes save locally.
+
+- Requires Windows 11 x64, Windows Terminal, WSL 2 with Bash, and the selected CLIs installed in Linux. For a local build, use Visual Studio 2022 Build Tools with x64 C++, Roslyn, Windows SDK and .NET Framework 4.8. Run the commands above, then Install.cmd. Tests assume Ubuntu.
+- The unsigned development MSIX needs administrator approval and can affect all users. Only install trusted builds. Use CheckMenu.cmd to diagnose registration or blocked extensions, RefreshMenu.cmd to refresh Explorer, and Uninstall.cmd to unregister for the current user.
+- Use **Export JSON** and **Import JSON** to transfer settings. Check the proposed distribution and disabled missing tools before applying. Exports contain literal command text. Keep credentials out of commands. Review all custom commands and full-access settings before accepting. Full access can change files outside your project without prompting.
+- No cloud sync or launcher account. Individual agents handle their own authentication, networking and workspace trust.
+
+## License
+
+[MIT](LICENSE)
