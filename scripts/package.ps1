@@ -8,7 +8,7 @@ if ($package.version -ne [version]$version) { throw 'Stale package. Run build.cm
 $files = @('WslTrio.msix','SHA256.txt','Install.cmd','Install.ps1','Uninstall.cmd',
     'CheckMenu.cmd','CheckMenu.ps1','RefreshMenu.cmd','RefreshMenu.ps1',
     'scripts/Launcher.ps1','scripts/Setup.ps1','scripts/diagnose.ps1','scripts/verify.ps1',
-    'README.md','README.zh-CN.md','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','INSTALL_AGENT.md','docs/troubleshooting.md','docs/configuration.md','LICENSE')
+    'README.md','README.en.md','package/Icons/NOTICE.txt','package/Icons/LICENSE.txt','SECURITY.md','CHANGELOG.md','CONTRIBUTING.md','INSTALL_AGENT.md','docs/troubleshooting.md','docs/configuration.md','LICENSE')
 $dist = Join-Path $root 'dist'
 [void][IO.Directory]::CreateDirectory($dist)
 $file = Join-Path $dist "WSL-Agent-Launcher-$($package.version.ToString(3))-x64.zip"

@@ -1,6 +1,8 @@
 # Contributing
 
-Build from a clean checkout on a Windows drive using the prerequisites in the README. In a normal Windows command prompt run
+## Build and verify
+
+Use a clean checkout on a local Windows drive. Install Visual Studio 2022 or Build Tools 2022 with x64 MSVC, Roslyn, Windows SDK including C++/WinRT, and .NET Framework 4.8. Run each command in a normal Windows command prompt and stop on failure.
 
 ```bat
 build.cmd
@@ -11,6 +13,10 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -Verif
 ```
 
 These checks need no WSL session, package registration or real agent. The PowerShell test replaces the registration call with a harmless check. Add intentional MSIX files to package.map and keep third-party attribution with assets.
+
+The build produces WslTrio.msix and SHA256.txt. To collect the package and documentation locally, run `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\package.ps1`. Keep the unsigned archive in the ignored dist directory. See the [installation guide](INSTALL_AGENT.md) for planning, installation, and verification.
+
+## Desktop tests
 
 For interactive testing use a trusted WSL 2 distribution with Bash, wslpath and coreutils. Run the following in a logged-in Windows desktop session with Windows Terminal. Replace Debian with your distro or omit the parameter to use the configured selection.
 

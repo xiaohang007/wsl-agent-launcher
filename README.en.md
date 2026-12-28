@@ -1,0 +1,46 @@
+# WSL Agent Launcher
+
+[简体中文](README.md) · English
+
+Right-click a folder or the blank space inside it on Windows 11 and choose **Launch WSL Agents**. Windows Terminal opens one new window with a tab for each tool. All tabs start in that folder, with the leftmost tab selected.
+
+**Open settings** by pressing `Win`, searching for `WSL Agent Launcher`, and pressing Enter.
+
+## Install or upgrade
+
+You need Windows 11 x64, Windows Terminal, and a WSL 2 distribution with Bash. Install your command-line tools inside WSL and sign in as needed.
+
+Only source code is published. Copy this prompt into a coding assistant that can access GitHub and Windows PowerShell on your PC. No additional Skill is required.
+
+```text
+Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
+Check this PC and build xiaohang007/wsl-agent-launcher locally from tag v2.1.3.
+List any missing tools. Explain the plan and permissions and wait for my approval before installing or upgrading.
+Initialize detected tools on first install and preserve settings on upgrade.
+Verify the version, menu registration and restrictions. Tell me whether you actually tested the context menu.
+Leave Windows prompts and workspace trust decisions to me. Do not change security policies.
+```
+
+The locally built [MSIX is unsigned](https://learn.microsoft.com/windows/msix/package/unsigned-package). Installation requires administrator approval from your current Windows account and may affect other users on this PC.
+
+## Choose your tools
+
+1. Press `Win`, search for **WSL Agent Launcher**, and open it. Select your WSL 2 distribution.
+2. Enable the tabs you want and disable the rest. Drag the handles or use the arrows to reorder tabs. For example, enable only Codex and Claude Code and put your preferred tool first.
+3. Select **Test launch** and choose a trusted folder. Changes save locally as you go. You can close settings and keep using the context menu.
+
+Use **Add tab** to open another instance of a tool or enter a custom Bash command. Select the pencil to edit a tab’s name, color, or permissions.
+
+Presets include Codex, Claude Code, Antigravity CLI (agy), OpenCode, Qoder, DeepSeek Harness, GitHub Copilot, and WSL Bash.
+
+**Keep the default permissions when possible.** Full access may let tools change files outside your project without asking. Use it only in trusted folders.
+
+## Common questions
+
+**Missing context menu entry?** Open settings, enable **Explorer menu**, and select **Diagnose**. If no block appears, select **Refresh menu**, close the current menu, and right-click again. Contact your device administrator if a restriction is active. See [troubleshooting](docs/troubleshooting.md).
+
+**Moving to another PC?** Select **Export JSON** on your old PC, copy the file, and select **Import JSON** on the new PC. Review the distribution, commands, and permissions before confirming. The file is plaintext. Keep passwords and keys out of commands. See [configuration](docs/configuration.md).
+
+**Uninstalling?** Export your settings first, then double-click `Uninstall.cmd` in the local installer folder to remove the registration for your account.
+
+[Changes](CHANGELOG.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Icon credits and licensing](package/Icons/NOTICE.txt)

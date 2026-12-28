@@ -1,58 +1,45 @@
 # WSL Agent Launcher
 
-[简体中文](README.zh-CN.md) · [Install with an agent](INSTALL_AGENT.md) · [MIT](LICENSE)
+简体中文 · [English](README.en.md)
 
-Right-click a folder or its background on Windows 11 and choose **Launch WSL Agents**. Get one Windows Terminal window with your preferred tools in ordered tabs, all in that folder. The leftmost enabled tab starts selected.
+在 Windows 11 的文件夹空白处或文件夹图标上点右键，选择 **启动 WSL Agents**。Windows Terminal 会打开一个新窗口，每个工具占一个标签页，都在你选中的目录里启动。默认选中最左侧的标签页。
 
-## Install with your coding agent
+**打开设置**　按 `Win` 键，搜索 `WSL Agent Launcher`，按回车。
 
-Copy this prompt into a local coding agent that can use Windows PowerShell and access GitHub. No Skill or MCP installation is required.
+## 安装或升级
+
+需要 Windows 11 x64、Windows Terminal 和带 Bash 的 WSL 2 发行版。请先在 WSL 里安装所需的命令行工具，按需登录。
+
+目前只提供源码。把下面这段话复制给能访问 GitHub 和本机 Windows PowerShell 的编程助手，让它帮你检查环境并安装。无需额外安装 Skill。
 
 ```text
-Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
-Check this Windows PC and build xiaohang007/wsl-agent-launcher from tag v2.1.3.
-Explain the plan and permissions before installing or upgrading. Wait for my approval.
-Initialize detected tools on first install and preserve existing settings on upgrade.
-Verify version, menu registration and restrictions. Distinguish live tests from checks.
-Leave Windows prompts, security policies and workspace trust decisions to me.
+请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.3/INSTALL_AGENT.md
+检查这台电脑的环境，从 xiaohang007/wsl-agent-launcher 的 v2.1.3 源码在本机构建。
+如果缺少工具，请列出缺失项。安装或升级前，先说明计划和权限影响，等我确认。
+首次安装按已检测的工具初始化，升级保留配置。核对版本、菜单注册和拦截情况。
+请说明是否实际验证了右键菜单。系统提示和工作区信任由我确认，不要修改安全策略。
 ```
 
-**Source only.** No unsigned binaries are published for v2.1.3. The agent needs local build tools to install. An agent without local access can explain the steps but cannot verify your PC.
+本地生成的 [MSIX 安装包未签名](https://learn.microsoft.com/windows/msix/package/unsigned-package)，需要用当前 Windows 账号确认管理员权限，安装可能影响本机其他用户。
 
-## Local build
+## 选择要启动的工具
 
-Use Windows 11 x64, Windows Terminal with the wt.exe alias, a WSL 2 distro with Bash, .NET Framework 4.8 and Visual Studio 2022 or Build Tools 2022 (x64 C++, Roslyn and Windows SDK). Install and sign in to the desired CLIs inside Linux. The launcher does not download agents or manage accounts.
+1. 按 `Win` 键，搜索并打开 **WSL Agent Launcher**，选择 WSL 2 发行版。
+2. 打开想用的标签，关闭其他标签。拖动左侧手柄或使用箭头调整顺序。例如，只想用 Codex 和 Claude Code，就只开启这两个，把常用的放在最上面。
+3. 点 **测试启动**，选择一个可信目录。设置会自动保存在本机，关闭设置窗口后仍可右键启动。
 
-From a clean [source checkout](https://github.com/xiaohang007/wsl-agent-launcher/tree/v2.1.3) on a Windows drive, run these commands individually in a normal 64-bit Windows PowerShell session. Stop on failure.
+点 **添加标签** 可以重复添加同一工具，也可以填写自定义 Bash 命令。点击铅笔可修改名称、颜色和权限。
 
-```powershell
-.\build.cmd
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Agent.Tests.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\diagnose.ps1 -ProbeTools
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install.ps1 -Plan -Initialize
-```
+支持 Codex、Claude Code、Antigravity CLI（agy）、OpenCode、Qoder、DeepSeek Harness、GitHub Copilot 和普通 WSL Bash。
 
-The build creates WslTrio.msix and SHA256.txt. The plan checks the archive, identity, version and checksum. Checksum verification detects corruption but does not authenticate the publisher. The package keeps its original Local.WslTrio identity for upgrades.
+**建议保留默认权限。** 完全访问可能允许工具未经确认就修改项目外的文件。只在可信目录中使用。
 
-**Local test package.** Microsoft requires administrator approval for [unsigned packages containing executables](https://learn.microsoft.com/windows/msix/package/unsigned-package). Installation can affect all users. Use your own Windows account and a trusted build. Leave device restrictions in place.
+## 常见问题
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install.ps1 -Initialize
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\verify.ps1 -ExpectedVersion 2.1.3.0
-```
+**右键菜单里找不到启动项？** 打开设置，确认 **右键菜单** 已开启，点 **诊断**。如果没有检测到拦截，点 **刷新菜单**，关掉当前菜单后重新右键。若显示系统拦截，请联系设备管理员。详见[排查指南](docs/troubleshooting.md)。
 
-The optional `-Initialize` flag enables up to three detected presets on a fresh install with no existing settings, falling back to Bash. Double-click **Install.cmd** instead for the default Codex, Claude Code and agy tabs. Repeating the same version checks registration without reinstalling. Upgrades preserve settings. A downgrade is refused.
+**换电脑怎么保留设置？** 在旧电脑点 **导出 JSON**，将文件复制到新电脑，点 **导入 JSON**。确认前请检查发行版、命令和权限。文件是明文，请勿在命令里写入密码或密钥。详见[配置与迁移](docs/configuration.md)。
 
-## Configure and verify
+**怎么卸载？** 先导出需要保留的设置，再双击本地安装目录中的 `Uninstall.cmd`，移除当前用户的注册。
 
-Open **WSL Agent Launcher** from Start. Choose a distribution and reorder, duplicate or edit tabs. Presets include Codex, Claude Code, Antigravity CLI, OpenCode, Qoder, DeepSeek Harness, GitHub Copilot and Bash. Settings save locally. **Export JSON** and **Import JSON** move preferences between PCs. Review commands and permissions before accepting. Never include credentials. Full access can change files outside your workspace without asking.
-
-Verification checks registration and tool availability without launching agents. Exit 0 means the checks passed. Exit 2 reports issues in JSON. Test actual menu visibility separately by right-clicking a folder background. Use **RefreshMenu.cmd** for a stale menu. Use **Uninstall.cmd** to unregister for the current user after exporting your preferences.
-
-[Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md)
-
-## Developer checks
-
-See [contributing](CONTRIBUTING.md) for offline tests and the optional Windows Terminal test with a trusted WSL 2 distro. See [security](SECURITY.md) and [changes](CHANGELOG.md) before upgrading. Run scripts/package.ps1 locally to collect the installer and documentation in an ignored dist directory. Do not distribute the unsigned development package.
-
-Agent logos from [Lobe Icons](https://github.com/lobehub/lobe-icons) are bundled for offline use. See [asset credits](package/Icons/NOTICE.txt) and [license](package/Icons/LICENSE.txt).
+[更新记录](CHANGELOG.md) · [安全说明](SECURITY.md) · [MIT 许可](LICENSE) · [图标来源与许可](package/Icons/NOTICE.txt)
