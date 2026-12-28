@@ -19,3 +19,5 @@ settings.json
 WSL-Agent-Launcher*.json
 *.tmp
 *.log
+
+dist/

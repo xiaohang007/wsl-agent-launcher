@@ -1,0 +1,60 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+. "$root\scripts\Launcher.ps1"
+. "$root\scripts\Setup.ps1"
+function Assert-True($condition,[string]$name) { if (!$condition) { throw "Failed: $name" } }
+function Assert-Rejected([scriptblock]$test,[string]$message) {
+    try { & $test } catch { if ($_.Exception.Message -match $message) { return }; throw }
+    throw "Expected failure: $message"
+}
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("LauncherTest-"+[guid]::NewGuid())
+[void][IO.Directory]::CreateDirectory($tmp)
+try {
+    $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
+        windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
+    $v = [version]'2.1.0.0'
+    Assert-True ((Get-LauncherPlan $info $v) -eq 'install') 'fresh install'
+    $info.installed=$true
+    $info.version='2.0.0.0'
+    Assert-True ((Get-LauncherPlan $info $v) -eq 'upgrade') 'upgrade'
+    $info.version='2.1.0.0'
+    Assert-True ((Get-LauncherPlan $info $v) -eq 'verify') 'same version'
+    Assert-Rejected {Get-LauncherPlan $info '2.0.0.0'} 'downgrade'
+    $info.expectedIdentity=$false
+    Assert-Rejected {Get-LauncherPlan $info $v} 'family'
+    $info.expectedIdentity=$true
+    $path = Join-Path $tmp 'settings.json'
+    New-LauncherDefaults Ubuntu @('qoder','codex','wsl') $path
+    $settings = Get-LauncherSettings $path
+    Assert-True (($settings.enabled -join ',') -eq 'codex,qoder') 'detected presets only'
+    $before = [IO.File]::ReadAllText($path)
+    Assert-True ($before.StartsWith('{"language":"auto","menu":true,') -and !$before.Contains('"full"')) 'canonical safe defaults'
+    New-LauncherDefaults Debian @('wsl') $path
+    Assert-True ($before -ceq [IO.File]::ReadAllText($path)) 'preserve existing settings'
+    $fallback = Join-Path $tmp 'fallback.json'
+    New-LauncherDefaults Ubuntu @('wsl') $fallback
+    Assert-True (((Get-LauncherSettings $fallback).enabled -join ',') -eq 'wsl') 'Bash fallback'
+    [IO.File]::WriteAllText($path,'{broken')
+    Assert-True ((Get-LauncherSettings $path).state -eq 'unreadable') 'malformed JSON'
+    $menu = @{folder=$true;background=$true;filesPresent=$true;blockedScopes=@();pcManagerRecord=$true;explorerClick='notTested'}
+    function Get-LauncherEnvironment { $info }
+    function Get-LauncherMenu { $menu }
+    function Find-LauncherTools { 'wsl'; 'codex' }
+    $info.settings=$settings
+    $report=Get-LauncherReport -ProbeTools
+    Assert-True (($report.issues -join ',') -eq 'enabledToolsMissing' -and $report.missing[0] -eq 'qoder') 'missing enabled agent'
+    $menu.blockedScopes=@('HKLM')
+    $settings.menu=$false
+    $menu.background=$false
+    $report=Get-LauncherReport
+    Assert-True ('menuBlocked' -in $report.issues -and 'menuDisabled' -in $report.issues -and 'registrationIncomplete' -in $report.issues) 'distinct menu states'
+    Assert-True ($report.menu.explorerClick -eq 'notTested') 'honest verification'
+    if (Test-Path "$root\WslTrio.msix") {
+        $pkg=Get-LauncherPackage $root
+        Assert-True ($pkg.version -eq $v) 'MSIX manifest'
+        Copy-Item "$root\SHA256.txt" $tmp
+        [IO.File]::WriteAllText("$tmp\WslTrio.msix",'wrong')
+        Assert-Rejected {Get-LauncherPackage $tmp} 'checksum mismatch'
+    }
+    Write-Host 'PASS: plans, safe defaults, preservation, invalid JSON, diagnostics, optional MSIX verification'
+} finally { Remove-Item -LiteralPath $tmp -Recurse -Force }
