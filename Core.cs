@@ -30,6 +30,12 @@ internal sealed class Agent {
             return cmd;
         }
     }
+    // Heuristic only: never treat a passing result as proof a command is safe to share.
+    static readonly Regex Secret = new Regex(
+        @"(?:api[_-]?key|token|password|passwd|secret|authorization|access[_-]?key)\b(?:\s*[=:]\s*|\s+)(?![\s'""$]|[=:])\S+"+
+        @"|(?:api[_-]?key|token|password|passwd|secret|authorization|access[_-]?key)\b(?:\s*[=:]\s*|\s+)['""](?!\$)[^'""]+"+
+        @"|\bbearer\s+(?![\s$])\S+|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-)[\w-]{12,}|://[^/\s:@]+:[^/\s@]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        RegexOptions.IgnoreCase|RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
     public void Validate() {
         if(id==null || !Config.Ids.Contains(id) || name==null ||
            !Regex.IsMatch(name,@"\A[\p{L}\p{N}][\p{L}\p{N} ._+#()-]{0,31}\z") || name!=name.Trim() ||
@@ -40,7 +46,7 @@ internal sealed class Agent {
             if(string.IsNullOrWhiteSpace(command) || command.Length>1024 ||
                command.Any(c=>char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c)==UnicodeCategory.Format))
                 throw new InvalidDataException("Invalid command / 请输入单行命令");
-            if(Regex.IsMatch(command,@"(?i)(api[_-]?key|token|password|secret|authorization)\s*[=: ]\s*['""]?(?!\$)[^\s]+|(?:sk-|ghp_|gho_|github_pat_)[\w-]{12,}"))
+            if(Secret.IsMatch(command))
                 throw new InvalidDataException("Possible secret. Use an environment variable. / 可能包含密钥，请改用环境变量。");
         } else if(command!=null) throw new InvalidDataException("Unexpected command / 预设不能附带自定义命令");
     }
@@ -48,7 +54,6 @@ internal sealed class Agent {
 
 [DataContract]
 internal sealed class Config {
-    // The extension only reads these two fields at the start of our canonical file.
     [DataMember(Order=0,IsRequired=true)] public string language="auto";
     [DataMember(Order=1,IsRequired=true)] public bool menu=true;
     [DataMember(Order=2,IsRequired=true)] public int version=1;
@@ -67,6 +72,14 @@ internal sealed class Config {
         }
         return c;
     }
+    public static Config ForThisMachine() {
+        var c=Defaults();
+        var distros=Terminal.Distros();
+        if(!distros.Contains(c.distribution)) c.distribution=distros.FirstOrDefault()??c.distribution;
+        return c;
+    }
+    public static bool IsInvalid(Exception e) => e is InvalidDataException || e is SerializationException ||
+        e is System.Xml.XmlException || e is FormatException || e is RegexMatchTimeoutException;
     public bool Chinese => language=="zh" || (language=="auto" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh");
     public static readonly string FileName=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WSLAgentLauncher","settings.json");
     public void Validate() {
@@ -84,7 +97,12 @@ internal sealed class Config {
             c.Validate(); return c;
         }
     }
-    public void Write(string path) {
+    public string Recover(string path) {
+        string backup=path+"."+Guid.NewGuid().ToString("N")+".bak";
+        Write(path,backup);
+        return backup;
+    }
+    public void Write(string path,string backup=null) {
         Validate();
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -94,7 +112,7 @@ internal sealed class Config {
                 new DataContractJsonSerializer(typeof(Config)).WriteObject(w,this);
                 w.Flush(); f.Flush(true);
             }
-            if(File.Exists(path)) File.Replace(tmp,path,null); else File.Move(tmp,path);
+            if(backup!=null || File.Exists(path)) File.Replace(tmp,path,backup); else File.Move(tmp,path);
         } finally { if(File.Exists(tmp)) File.Delete(tmp); }
     }
 }

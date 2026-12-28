@@ -1,5 +1,11 @@
+param([string]$Distribution)
+. "$PSScriptRoot\scripts\Launcher.ps1"
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot\Install.ps1" -VerifyOnly
+$info = Get-LauncherEnvironment
+if (!$Distribution) { $Distribution = $info.selected }
+if (!$Distribution -or $Distribution -cnotin $info.distributions) { throw 'Specify an installed WSL 2 distribution with -Distribution.' }
+$previousDistro = $env:WSL_LAUNCHER_TEST_DISTRO
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $element = [Windows.Automation.AutomationElement]
@@ -10,10 +16,11 @@ $prior = @($root.FindAll($tree::Children,$all).Current.NativeWindowHandle)
 $name = 'Trio-' + [guid]::NewGuid() + ' ' + [char]0x6D4B + [char]0x8BD5 + ' & $(echo x); space'
 $folder = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot $name)).FullName
 try {
+    $env:WSL_LAUNCHER_TEST_DISTRO = $Distribution
     & "$PSScriptRoot\Probe.exe" $folder
     if ($LASTEXITCODE) { throw 'COM probe failed' }
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-    $expected = (& wsl.exe -d Ubuntu --exec /usr/bin/wslpath -u $folder)
+    $expected = (& wsl.exe -d $Distribution --exec /usr/bin/wslpath -u $folder)
     for ($i=0;$i -lt 24;$i++) {
         Start-Sleep -Milliseconds 300
         $windows = @($root.FindAll($tree::Children,$all) | Where-Object {
@@ -42,6 +49,7 @@ try {
     }
     Write-Host 'PASS: one new window, three matching paths, Codex / Claude / agy in order, first tab active.'
 } finally {
+    $env:WSL_LAUNCHER_TEST_DISTRO = $previousDistro
     foreach ($tool in 'Codex','Claude','agy') { [IO.File]::Delete("$folder\.test-$tool") }
     [IO.Directory]::Delete($folder)
 }

@@ -7,8 +7,6 @@ class CoreTest {
     static void Reject(Action test){try{test();}catch(InvalidDataException){return;}throw new Exception("invalid import accepted");}
     static void Main(string[] args){
         var c=Config.Defaults(true);
-        Console.WriteLine(string.Join(",",Terminal.Distros()));
-        Console.WriteLine(string.Join(",",Terminal.Detect(c.distribution)));
         var file=Path.GetTempFileName();
         try {
             c.Write(file);
@@ -20,8 +18,6 @@ class CoreTest {
             c.language="en"; c.menu=false; c.Write(file);
             var restored=Config.Read(file);
             Check(!restored.menu && restored.language=="en");
-            string header=File.ReadAllText(file).Replace(" ","").Replace("\r","").Replace("\n","");
-            Check(header.StartsWith("{\"language\":\"en\",\"menu\":false"));
             c.agents[0].command="echo unexpected"; Reject(c.Validate); c.agents[0].command=null;
             c.agents[0].permission="full"; Reject(c.Validate); c.agents[0].permission="default";
             c.agents[0].name="终端 1"; c.Write(file);
@@ -46,7 +42,25 @@ class CoreTest {
             Check(two.EndsWith(" ; focus-tab -t 0"));
             pair.agents.Single(a=>a.id=="claude").enabled=false;
             Check(!Terminal.Arguments(pair,@"C:\").Contains("focus-tab"));
-            if(args.Length==1) Terminal.Launch(c,args[0]);
+            pair.agents.ForEach(a=>a.enabled=false);
+            try { Terminal.Arguments(pair,@"C:\"); throw new Exception("empty launch"); }
+            catch(InvalidOperationException) {}
+            File.WriteAllText(file,"{broken");
+            var original=File.ReadAllBytes(file);
+            try { Config.Read(file); throw new Exception("accepted damaged file"); }
+            catch(Exception ex) when(Config.IsInvalid(ex)) {}
+            pair.menu=false;
+            string backup=pair.Recover(file);
+            try { Check(original.SequenceEqual(File.ReadAllBytes(backup)) && !Config.Read(file).menu); }
+            finally { File.Delete(backup); }
+            if(args.Length==1) {
+                c.distribution=Environment.GetEnvironmentVariable("WSL_LAUNCHER_TEST_DISTRO")??Config.ForThisMachine().distribution;
+                Terminal.Detect(c.distribution);
+                Terminal.Launch(c,args[0]);
+            }
+            c.agents[0].command="tool --api-key \"$API_KEY\""; c.Validate();
+            c.agents[0].command="tool --password='example'"; Reject(c.Validate);
+            c.agents[0].command="tool Bearer example"; Reject(c.Validate);
             c.agents[0].command="tool --token abc"; Reject(c.Validate);
             Console.WriteLine("PASS");
         }finally{File.Delete(file);}

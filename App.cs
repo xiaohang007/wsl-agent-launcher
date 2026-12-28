@@ -15,7 +15,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Launcher {
-internal sealed class App : Window {
+internal sealed partial class App : Window {
     const string TitleText="WSL Agent Launcher";
     Config cfg;
     Config saved;
@@ -48,22 +48,23 @@ internal sealed class App : Window {
     }
     [STAThread] static int Main(string[] args) {
         try {
-            bool exists=File.Exists(Config.FileName);
-            var c=exists?Config.Read(Config.FileName):Config.Defaults();
-            if(!exists && !Terminal.Distros().Contains(c.distribution))
-                c.distribution=Terminal.Distros().FirstOrDefault()??"Ubuntu";
             if(args.Length==2 && args[0]=="--launch"){
+                var c=File.Exists(Config.FileName)?Config.Read(Config.FileName):Config.ForThisMachine();
                 if(c.menu) Terminal.Launch(c,Encoding.UTF8.GetString(Convert.FromBase64String(args[1])));
                 return 0;
             }
             if(args.Length==1 && args[0]=="--migrate"){
-                if(!exists && MessageBox.Show(c.Chinese?"保留旧版三个标签及 Codex、Claude 的完全访问权限？选择“否”使用默认权限。":"Keep legacy tabs and full access for Codex and Claude? Choose No for standard permissions.",TitleText,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)
-                    Config.Defaults(true).Write(Config.FileName);
+                var c=Config.ForThisMachine();
+                if(!File.Exists(Config.FileName) && MessageBox.Show(c.Chinese?"保留旧版三个标签及 Codex、Claude 的完全访问权限？选择“否”使用默认权限。":"Keep legacy tabs and full access for Codex and Claude? Choose No for standard permissions.",TitleText,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)
+                    { var legacy=Config.Defaults(true); legacy.distribution=c.distribution; legacy.Write(Config.FileName); }
                 return 0;
             }
             bool owner;
             using(var mutex=new System.Threading.Mutex(true,@"Local\WSLAgentLauncher.Settings",out owner)){
+                var c=Config.Defaults();
                 if(!owner){MessageBox.Show(c.Chinese?"设置窗口已打开。":"Settings are already open.",TitleText);return 0;}
+                c=ReadForSettings();
+                if(c==null)return 1;
                 var app=new Application();
                 app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,TitleText);e.Handled=true;};
                 app.Run(new App(c));
@@ -221,10 +222,10 @@ internal sealed class App : Window {
     }
     Agent drag;
     void Move(Agent a,int index){cfg.agents.Remove(a);cfg.agents.Insert(index,a);Save();}
-    void Save(bool notify=false){
+    bool Save(bool notify=false){
         try {cfg.Write(Config.FileName); saved=Clone(cfg);}
-        catch(Exception e){cfg=Clone(saved);MessageBox.Show(this,e.Message,TitleText); }
-        Draw(); if(notify)Notify();
+        catch(Exception e){cfg=Clone(saved);Draw();status.Text=T("保存失败","Save failed");MessageBox.Show(this,e.Message,TitleText);return false;}
+        Draw(); if(notify)Notify();return true;
     }
     async void Scan(){
         int run=++generation;
@@ -314,51 +315,6 @@ internal sealed class App : Window {
     void Reset(){
         if(!Confirm(T("恢复默认标签与权限？现有自定义标签将被移除。","Reset tabs and permissions? This removes custom tabs.")))return;
         var previous=cfg.distribution; cfg=Config.Defaults();cfg.distribution=previous;Save(true);Scan();
-    }
-    void Export(){
-        if(cfg.agents.Any(a=>a.id=="custom") && !Confirm(T("导出文件包含所有自定义命令，请先确认没有密钥、令牌或密码。","Export includes all custom commands. Have you checked for passwords and tokens?")))return;
-        var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="WSL-Agent-Launcher.json",AddExtension=true};
-        if(dlg.ShowDialog(this)==true){
-            if(string.Equals(dlg.FileName,Config.FileName,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Choose another file / 请选择其他文件");
-            cfg.Write(dlg.FileName); status.Text=T("已导出 JSON","JSON exported");
-        }
-    }
-    async void Import(){
-        var picker=new OpenFileDialog{Filter="JSON (*.json)|*.json"};
-        if(picker.ShowDialog(this)!=true)return;
-        Config candidate=Config.Read(picker.FileName);
-        var distros=Terminal.Distros();
-        string note="";
-        if(!distros.Contains(candidate.distribution)){
-            if(distros.Length==0)throw new InvalidOperationException(T("未找到 WSL 2 发行版","No WSL 2 distribution found"));
-            note=candidate.distribution+" → ";
-            candidate.distribution=distros.Contains(cfg.distribution)?cfg.distribution:distros[0];
-        }
-        IsEnabled=false;
-        HashSet<string> available;
-        try {available=await Task.Run(()=>Terminal.Detect(candidate.distribution));}finally{IsEnabled=true;Activate();}
-        var preview=new StringBuilder(note+candidate.distribution+"\n\n");
-        foreach(var a in candidate.agents) {
-            bool missing=a.id!="custom" && !available.Contains(a.id);
-            if(missing)a.enabled=false;
-            preview.AppendLine((a.enabled?"●  ":"○  ")+a.name+(missing?T("  · 未安装，已关闭","  · missing, disabled"):"")+(a.permission=="full"?T("  · 完全访问","  · full access"):""));
-            preview.AppendLine("    "+a.Run+"\n");
-        }
-        var dlg=Dialog(T("预览导入","Review import"),600,610);
-        var root=new DockPanel{Margin=new Thickness(22)};
-        var head=Text(T("确认后替换当前配置。导入不会执行命令。","Import replaces settings. No commands run on import."),14,ink,true);
-        DockIt(root,head,Dock.Top,12);
-        var apply=Btn(T("确认导入","Import"),()=>dlg.DialogResult=true,true);
-        var actions=H(Btn(T("取消","Cancel"),()=>dlg.Close()),apply); actions.HorizontalAlignment=HorizontalAlignment.Right;
-        DockIt(root,actions,Dock.Bottom,14);
-        if(candidate.agents.Any(a=>a.permission=="full"||a.id=="custom")){
-            var accept=new CheckBox{Content=T("我已检查并信任上面的自定义命令及完全访问权限","I trust the listed commands and full-access settings"),Foreground=amber};
-            apply.IsEnabled=false;accept.Click+=(s,e)=>apply.IsEnabled=accept.IsChecked==true;
-            DockIt(root,accept,Dock.Bottom,12);
-        }
-        var view=Input(preview.ToString(),0);view.IsReadOnly=true;view.VerticalContentAlignment=VerticalAlignment.Top;view.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;view.TextWrapping=TextWrapping.Wrap;
-        root.Children.Add(view);dlg.Content=root;
-        if(dlg.ShowDialog()==true){cfg=candidate; Save(true);Scan();}
     }
     void Diagnose(){
         var report=new StringBuilder();
