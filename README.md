@@ -6,6 +6,19 @@
 
 **打开设置**　按 `Win` 键，搜索 `WSL Agent Launcher`，按回车。
 
+<table>
+  <tr>
+    <th width="33%">① 在文件夹空白处右键</th>
+    <th width="67%">② 一个窗口，三个标签页</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/context-menu.png" width="100%" alt="Windows 11 右键菜单中高亮的启动 WSL Agents"></td>
+    <td><img src="docs/screenshots/terminal.png" width="100%" alt="Windows Terminal 中的 Codex、Claude 和 agy 标签，当前选中 Codex"></td>
+  </tr>
+</table>
+
+截图中的「完全访问」是这台电脑的个人设置。首次安装使用默认权限。
+
 ## 安装或升级
 
 需要 Windows 11 x64、Windows Terminal 和带 Bash 的 WSL 2 发行版。请先在 WSL 里安装所需的命令行工具，按需登录。
@@ -23,6 +36,8 @@
 本地生成的 [MSIX 安装包未签名](https://learn.microsoft.com/windows/msix/package/unsigned-package)，需要用当前 Windows 账号确认管理员权限，安装可能影响本机其他用户。
 
 ## 选择要启动的工具
+
+![设置窗口中的启动预览、标签排序、权限开关和 JSON 导入导出](docs/screenshots/settings.png)
 
 1. 按 `Win` 键，搜索并打开 **WSL Agent Launcher**，选择 WSL 2 发行版。
 2. 打开想用的标签，关闭其他标签。拖动左侧手柄或使用箭头调整顺序。例如，只想用 Codex 和 Claude Code，就只开启这两个，把常用的放在最上面。

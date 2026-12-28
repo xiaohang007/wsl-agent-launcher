@@ -6,6 +6,19 @@ Right-click a folder or the blank space inside it on Windows 11 and choose **Lau
 
 **Open settings** by pressing `Win`, searching for `WSL Agent Launcher`, and pressing Enter.
 
+<table>
+  <tr>
+    <th width="33%">1. Right-click inside a folder</th>
+    <th width="67%">2. One window, three tabs</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/context-menu.png" width="100%" alt="Launch WSL Agents highlighted in the Windows 11 context menu"></td>
+    <td><img src="docs/screenshots/terminal.png" width="100%" alt="Windows Terminal showing Codex, Claude and agy with Codex selected"></td>
+  </tr>
+</table>
+
+The screenshots show a personal setup with full access enabled. New installations use standard permissions.
+
 ## Install or upgrade
 
 You need Windows 11 x64, Windows Terminal, and a WSL 2 distribution with Bash. Install your command-line tools inside WSL and sign in as needed.
@@ -24,6 +37,8 @@ Leave Windows prompts and workspace trust decisions to me. Do not change securit
 The locally built [MSIX is unsigned](https://learn.microsoft.com/windows/msix/package/unsigned-package). Installation requires administrator approval from your current Windows account and may affect other users on this PC.
 
 ## Choose your tools
+
+![Settings showing the tab preview, launch order, permissions and JSON controls](docs/screenshots/settings.png)
 
 1. Press `Win`, search for **WSL Agent Launcher**, and open it. Select your WSL 2 distribution.
 2. Enable the tabs you want and disable the rest. Drag the handles or use the arrows to reorder tabs. For example, enable only Codex and Claude Code and put your preferred tool first.
