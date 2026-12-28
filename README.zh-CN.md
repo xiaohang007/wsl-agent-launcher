@@ -5,15 +5,15 @@
 ## 复制给你的编程助手
 
 ```text
-请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.1/INSTALL_AGENT.md
-在这台 Windows 11 电脑上，从 xiaohang007/wsl-agent-launcher 的 v2.1.1 源码检查环境并本地构建。
+请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.2/INSTALL_AGENT.md
+在这台 Windows 11 电脑上，从 xiaohang007/wsl-agent-launcher 的 v2.1.2 源码检查环境并本地构建。
 先告诉我安装计划和权限影响，得到确认后安装或升级。首次安装按已检测的工具初始化，升级保留配置。
 核对版本、右键菜单注册和拦截情况。没有实际点击验证时请明确说明，不要代替我确认系统提示或修改安全策略。
 ```
 
-不需要安装 Skill、MCP 或注册新的账号。助手需要能访问仓库和本机 Windows PowerShell。**v2.1.1 只公开源码**，没有公开的未签名安装器。没有编译工具时，助手仍可检查环境并列出缺失项。
+不需要安装 Skill、MCP 或注册新的账号。助手需要能访问仓库和本机 Windows PowerShell。**v2.1.2 只公开源码**，没有公开的未签名安装器。没有编译工具时，助手仍可检查环境并列出缺失项。
 
-在 Windows 11 的文件夹空白处或文件夹上点右键，选择 **启动 WSL Agents**。Windows Terminal 会新开一个窗口，所有标签都进入你选择的目录。标签数量、顺序、命令和颜色由你决定。
+在 Windows 11 的文件夹空白处或文件夹上点右键，选择 **启动 WSL Agents**。Windows Terminal 会新开一个窗口，所有标签都进入你选择的目录。启动后默认选中最左侧的已启用标签。标签数量、顺序、命令和颜色由你决定。
 
 ## 开始使用
 
@@ -36,7 +36,7 @@
 
 ## 构建、测试和卸载
 
-下载 [v2.1.1 源码](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.1.zip)，解压至 Windows 本地磁盘的全新目录。使用 Visual Studio 2022 Build Tools 默认安装路径，包含 x64 C++、MSVC、Roslyn、Windows SDK 以及系统 .NET Framework 4.8。源码使用 WPF 和 C++。在仓库根目录的 Windows 命令提示符运行以下命令。
+下载 [v2.1.2 源码](https://github.com/xiaohang007/wsl-agent-launcher/archive/refs/tags/v2.1.2.zip)，解压至 Windows 本地磁盘的全新目录。使用 Visual Studio 2022 Build Tools 默认安装路径，包含 x64 C++、MSVC、Roslyn、Windows SDK 以及系统 .NET Framework 4.8。源码使用 WPF 和 C++。在仓库根目录的 Windows 命令提示符运行以下命令。
 
 ```bat
 build.cmd
@@ -48,7 +48,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -Plan 
 
 ```bat
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -Initialize
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify.ps1 -ExpectedVersion 2.1.1.0
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify.ps1 -ExpectedVersion 2.1.2.0
 ```
 
 验证返回 0 表示自动检查通过，2 表示报告中列出了问题。实际右键可见性需要单独验证。详见[诊断说明](docs/troubleshooting.md)和[配置迁移](docs/configuration.md)。

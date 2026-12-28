@@ -153,6 +153,8 @@ internal static class Terminal {
         }
         if(tabs.Count==0) throw new InvalidOperationException("Enable at least one tab / 请先开启至少一个标签");
         var args="-w new "+string.Join(" ; ",tabs);
+        // Terminal normally leaves the last new tab selected. Respect the configured order.
+        if(tabs.Count>1) args+=" ; focus-tab -t 0";
         if(args.Length+Wt.Length>32000) throw new InvalidOperationException("Too many tabs or long commands / 标签或命令过长");
         return args;
     }

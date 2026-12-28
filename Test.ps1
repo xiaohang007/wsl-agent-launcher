@@ -32,7 +32,15 @@ try {
         for ($i=0;$i -lt 60 -and !(Test-Path -LiteralPath $file);$i++) { Start-Sleep -Milliseconds 200 }
         if ((Get-Content -LiteralPath $file -Encoding UTF8) -cne $expected) { throw "Directory mismatch in $tool" }
     }
-    Write-Host 'PASS: one new window, Codex / Claude / agy in order, three matching paths.'
+    # Check the actual selection without changing it via UI Automation.
+    Start-Sleep -Milliseconds 400
+    $selected = @($tabs | Where-Object {
+        $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+    })
+    if ($selected.Count -ne 1 -or $selected[0].Current.Name -ne 'Codex') {
+        throw "Expected the first tab to be active. Selected: $($selected.Current.Name -join ',')"
+    }
+    Write-Host 'PASS: one new window, three matching paths, Codex / Claude / agy in order, first tab active.'
 } finally {
     foreach ($tool in 'Codex','Claude','agy') { [IO.File]::Delete("$folder\.test-$tool") }
     [IO.Directory]::Delete($folder)

@@ -36,12 +36,16 @@ class CoreTest {
             c.Write(file); c=Config.Read(file);
             var line=Terminal.Arguments(c,@"C:\测试 $(false); &");
             Check(!line.Contains("false") && !line.Contains("pwd -P") && line.Contains("--title \"Claude\""));
+            Check(line.EndsWith(" ; focus-tab -t 0"));
             var pair=Config.Defaults();
             pair.agents.RemoveAt(2);
             pair.agents.Reverse();
             var two=Terminal.Arguments(pair,@"C:\");
             Check(two.Split(new[]{"new-tab"},StringSplitOptions.None).Length==3);
             Check(two.IndexOf("Claude Code")<two.IndexOf("Codex"));
+            Check(two.EndsWith(" ; focus-tab -t 0"));
+            pair.agents.Single(a=>a.id=="claude").enabled=false;
+            Check(!Terminal.Arguments(pair,@"C:\").Contains("focus-tab"));
             if(args.Length==1) Terminal.Launch(c,args[0]);
             c.agents[0].command="tool --token abc"; Reject(c.Validate);
             Console.WriteLine("PASS");

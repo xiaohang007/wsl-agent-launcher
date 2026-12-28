@@ -12,12 +12,12 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ("LauncherTest-"+[guid]::NewGuid())
 try {
     $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
         windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
-    $v = [version]'2.1.1.0'
+    $v = [version]'2.1.2.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'install') 'fresh install'
     $info.installed=$true
     $info.version='2.0.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'upgrade') 'upgrade'
-    $info.version='2.1.1.0'
+    $info.version='2.1.2.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'verify') 'same version'
     Assert-Rejected {Get-LauncherPlan $info '2.0.0.0'} 'downgrade'
     $info.expectedIdentity=$false

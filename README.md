@@ -2,28 +2,28 @@
 
 [简体中文](README.zh-CN.md) · [Install with an agent](INSTALL_AGENT.md) · [MIT](LICENSE)
 
-Right-click a folder or its background on Windows 11 and choose **Launch WSL Agents**. Get one Windows Terminal window with your preferred tools in ordered tabs, all in that folder.
+Right-click a folder or its background on Windows 11 and choose **Launch WSL Agents**. Get one Windows Terminal window with your preferred tools in ordered tabs, all in that folder. The leftmost enabled tab starts selected.
 
 ## Install with your coding agent
 
 Copy this prompt into a local coding agent that can use Windows PowerShell and access GitHub. No Skill or MCP installation is required.
 
 ```text
-Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.1/INSTALL_AGENT.md
-Check this Windows PC and build xiaohang007/wsl-agent-launcher from tag v2.1.1.
+Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.2/INSTALL_AGENT.md
+Check this Windows PC and build xiaohang007/wsl-agent-launcher from tag v2.1.2.
 Explain the plan and permissions before installing or upgrading. Wait for my approval.
 Initialize detected tools on first install and preserve existing settings on upgrade.
 Verify version, menu registration and restrictions. Distinguish live tests from checks.
 Leave Windows prompts, security policies and workspace trust decisions to me.
 ```
 
-**Source only.** No unsigned binaries are published for v2.1.1. The agent needs local build tools to install. An agent without local access can explain the steps but cannot verify your PC.
+**Source only.** No unsigned binaries are published for v2.1.2. The agent needs local build tools to install. An agent without local access can explain the steps but cannot verify your PC.
 
 ## Local build
 
 Use Windows 11 x64, Windows Terminal with the wt.exe alias, a WSL 2 distro with Bash, .NET Framework 4.8 and Visual Studio 2022 Build Tools at its default path (x64 C++, Roslyn and Windows SDK). Install and sign in to the desired CLIs inside Linux. The launcher does not download agents or manage accounts.
 
-From a clean [source checkout](https://github.com/xiaohang007/wsl-agent-launcher/tree/v2.1.1) on a Windows drive, run these commands individually in a normal 64-bit Windows PowerShell session. Stop on failure.
+From a clean [source checkout](https://github.com/xiaohang007/wsl-agent-launcher/tree/v2.1.2) on a Windows drive, run these commands individually in a normal 64-bit Windows PowerShell session. Stop on failure.
 
 ```powershell
 .\build.cmd
@@ -38,7 +38,7 @@ The build creates WslTrio.msix and SHA256.txt. The plan checks the archive, iden
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install.ps1 -Initialize
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\verify.ps1 -ExpectedVersion 2.1.1.0
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\verify.ps1 -ExpectedVersion 2.1.2.0
 ```
 
 The optional `-Initialize` flag enables up to three detected presets on a fresh install with no existing settings, falling back to Bash. Double-click **Install.cmd** instead for the default Codex, Claude Code and agy tabs. Repeating the same version checks registration without reinstalling. Upgrades preserve settings. A downgrade is refused.
