@@ -59,6 +59,9 @@ try {
     function Get-LauncherEnvironment { $info }
     function Get-LauncherMenu { $menu }
     function Find-LauncherTools { 'wsl'; 'codex' }
+    $info.settings=@{state='unreadable'}
+    $report=Get-LauncherReport -ProbeTools
+    Assert-True (!$report.toolsChecked -and 'checkSettings' -in $report.issues) 'skip probe on damaged settings'
     $info.settings=$settings
     $report=Get-LauncherReport -ProbeTools
     Assert-True (($report.issues -join ',') -eq 'enabledToolsMissing' -and $report.missing[0] -eq 'qoder') 'missing enabled agent'
