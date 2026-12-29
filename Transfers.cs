@@ -11,8 +11,29 @@ using Microsoft.Win32;
 namespace Launcher {
 internal sealed partial class App {
     // Recovery is only offered by the settings UI. Shell activation must never reset settings.
+    static Config NewSettings(bool saveChoice=false) {
+        var c=Config.ForThisMachine();
+        if(c.distribution!=null) return c;
+        var names=Terminal.Distros(out var systemDefault);
+        if(names.Length==0) throw new InvalidOperationException("No WSL 2 distribution / 未找到 WSL 2 发行版");
+        var panel=new StackPanel{Margin=new Thickness(20)};
+        var win=new Window{Title=TitleText,Content=panel,SizeToContent=SizeToContent.Height,Width=420,
+            WindowStartupLocation=WindowStartupLocation.CenterScreen};
+        panel.Children.Add(new TextBlock{Text=c.Chinese?"请选择可信的 WSL 2 发行版，确认后将启动工具检测。":
+            "Select a trusted WSL 2 distribution to start tool detection.",TextWrapping=TextWrapping.Wrap});
+        var pick=new ComboBox{ItemsSource=names.Select(n=>n==systemDefault?n+(c.Chinese?"（系统默认）":" (system default)"):n).ToArray(),
+            Margin=new Thickness(0,12,0,12)};
+        var ok=new Button{Content=c.Chinese?"确认选择":"Confirm selection",IsEnabled=false,Height=30};
+        pick.SelectionChanged+=(s,e)=>ok.IsEnabled=pick.SelectedIndex>=0;
+        ok.Click+=(s,e)=>win.DialogResult=true;
+        panel.Children.Add(pick);panel.Children.Add(ok);
+        if(win.ShowDialog()!=true) return null;
+        c.distribution=names[pick.SelectedIndex];
+        if(saveChoice)c.Write(Config.FileName);
+        return c;
+    }
     static Config ReadForSettings() {
-        if (!File.Exists(Config.FileName)) return Config.ForThisMachine();
+        if (!File.Exists(Config.FileName)) return NewSettings(true);
         try { return Config.Read(Config.FileName); }
         catch (Exception ex) when (Config.IsInvalid(ex)) {
             bool zh=Config.Defaults().Chinese;
@@ -21,7 +42,8 @@ internal sealed partial class App {
                 : "Settings could not be read. Back up the file and reset to defaults? The menu will stay off until you enable it.";
             if (MessageBox.Show(prompt+"\n\n"+Config.FileName,TitleText,MessageBoxButton.YesNo,
                 MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return null;
-            var clean=Config.ForThisMachine();
+            var clean=NewSettings();
+            if(clean==null)return null;
             clean.menu=false;
             string backup=clean.Recover(Config.FileName);
             MessageBox.Show((zh?"原文件已备份，请妥善保管。":"Keep the original backup private.")+"\n"+backup,TitleText);
@@ -45,12 +67,13 @@ internal sealed partial class App {
             MessageBox.Show(this,T("配置无效或无法读取。当前设置未更改。","Invalid or unreadable configuration. Settings unchanged."),TitleText);
             return;
         }
-        var distros=Terminal.Distros();
+        var distros=Terminal.Distros(out var systemDefault);
         string note="";
         if(!distros.Contains(candidate.distribution)){
             if(distros.Length==0)throw new InvalidOperationException(T("未找到 WSL 2 发行版","No WSL 2 distribution found"));
             note=candidate.distribution+" → ";
-            candidate.distribution=distros.Contains(cfg.distribution)?cfg.distribution:distros[0];
+            candidate.distribution=distros.Contains(cfg.distribution)?cfg.distribution:Terminal.Preferred(distros,systemDefault);
+            if(candidate.distribution==null) throw new InvalidOperationException(T("请先选择发行版","Select a distribution first"));
         }
         // No WSL process is started until the complete preview is accepted.
         var preview=new StringBuilder(note+candidate.distribution+"\n\n");

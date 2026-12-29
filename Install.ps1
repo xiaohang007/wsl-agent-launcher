@@ -11,11 +11,11 @@ $target = Get-LauncherPackage $PSScriptRoot
 if ($VerifyOnly) { Write-Host "Verified MSIX $($target.version) SHA256 $($target.hash)"; return }
 $info = Get-LauncherEnvironment
 $action = Get-LauncherPlan $info $target.version
-$initializeNow = $Initialize -and $action -eq 'install' -and $info.settings.state -eq 'absent'
+$initializeNow = $Initialize -and [bool]$info.selected -and $action -eq 'install' -and $info.settings.state -eq 'absent'
 if ($Plan) {
     [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
     [ordered]@{action=$action; targetVersion=$target.version.ToString(); currentVersion=$info.version
-        ready=$info.ready; initialize=$initializeNow; requiresElevation=($action -ne 'verify')
+        ready=$info.ready; selected=$info.selected; initialize=$initializeNow; requiresElevation=($action -ne 'verify')
         settings=$info.settings.state; sha256=$target.hash} | ConvertTo-Json
     return
 }
@@ -29,6 +29,7 @@ if ($info.settings.state -eq 'unreadable') { throw 'Check existing settings befo
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 $admin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($admin) { throw 'Start as your normal user. Only package registration needs elevation.' }
+if (!$info.selected) { Write-Warning 'Open WSL Agent Launcher after installation to choose a trusted WSL 2 distribution.' }
 if ($initializeNow) { $tools = @(Find-LauncherTools $info.selected) }
 Write-Host 'Unsigned test MSIX. Windows requires administrator approval and installation may affect all users.'
 $registration = New-LauncherRegistrationCommand $target.path $target.hash

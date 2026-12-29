@@ -6,6 +6,15 @@ class CoreTest {
     static void Check(bool ok){if(!ok)throw new Exception("Assertion failed");}
     static void Reject(Action test){try{test();}catch(InvalidDataException){return;}throw new Exception("invalid import accepted");}
     static void Main(string[] args){
+        var helpers=new[]{"WSL-Rescue","docker-desktop-data","docker-desktop"};
+        var all=helpers.Concat(new[]{"Ubuntu-22.04"}).ToArray();
+        Check(Terminal.Preferred(all,"Ubuntu-22.04")=="Ubuntu-22.04");
+        Check(Terminal.Preferred(all,"WSL-Rescue")=="Ubuntu-22.04");
+        Check(Terminal.Preferred(all,null)=="Ubuntu-22.04");
+        Check(Terminal.Preferred(helpers,"docker-desktop")==null);
+        Check(Terminal.Preferred(new[]{"Ubuntu","Debian"},"Debian")=="Debian");
+        Check(Terminal.Preferred(new[]{"Ubuntu","My Work"},"My Work")=="My Work");
+        Check(Terminal.Preferred(new string[0],null)==null);
         var c=Config.Defaults(true);
         var file=Path.GetTempFileName();
         try {

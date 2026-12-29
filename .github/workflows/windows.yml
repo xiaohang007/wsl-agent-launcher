@@ -19,3 +19,4 @@ jobs:
       - run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tests\Agent.Tests.ps1
       - run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File Install.ps1 -VerifyOnly
       - run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\package.ps1
+      - run: powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts\package.ps1 -Personal

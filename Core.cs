@@ -74,8 +74,8 @@ internal sealed class Config {
     }
     public static Config ForThisMachine() {
         var c=Defaults();
-        var distros=Terminal.Distros();
-        if(!distros.Contains(c.distribution)) c.distribution=distros.FirstOrDefault()??c.distribution;
+        var distros=Terminal.Distros(out var systemDefault);
+        c.distribution=Terminal.Preferred(distros,systemDefault);
         return c;
     }
     public static bool IsInvalid(Exception e) => e is InvalidDataException || e is SerializationException ||
@@ -120,13 +120,30 @@ internal sealed class Config {
 internal static class Terminal {
     public static readonly string Wsl=Path.Combine(Environment.SystemDirectory,"wsl.exe");
     public static readonly string Wt=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Microsoft","WindowsApps","wt.exe");
-    public static string[] Distros() {
+    // Keep selection in sync with Select-LauncherDistribution. Never probe a helper automatically.
+    public static string Preferred(string[] names,string systemDefault) {
+        var candidates=names.Where(n=>!Regex.IsMatch(n,
+            @"^(?:wsl-rescue|docker-desktop|rancher-desktop|podman-machine)(?:$|[-._ ])",
+            RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)).ToArray();
+        return candidates.FirstOrDefault(n=>n==systemDefault)
+            ?? candidates.FirstOrDefault(n=>n=="Ubuntu")
+            ?? candidates.OrderBy(n=>n,StringComparer.OrdinalIgnoreCase).FirstOrDefault(n=>Regex.IsMatch(n,
+                @"^(?:ubuntu|debian|fedora|opensuse|sles|kali|archlinux|alpine|oraclelinux|almalinux|rockylinux)(?:$|[-._ 0-9])",
+                RegexOptions.IgnoreCase|RegexOptions.CultureInvariant));
+    }
+    public static string[] Distros() => Distros(out _);
+    public static string[] Distros(out string systemDefault) {
+        systemDefault=null;
         var list=new List<string>();
         using(var root=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Lxss")) {
+            string defaultId=root?.GetValue("DefaultDistribution") as string;
             if(root!=null) foreach(var sub in root.GetSubKeyNames())
                 using(var k=root.OpenSubKey(sub)) {
                     var n=k?.GetValue("DistributionName") as string;
-                    if(n!=null && Convert.ToInt32(k.GetValue("Version",2))==2 && Regex.IsMatch(n,@"\A[a-zA-Z0-9][a-zA-Z0-9._ -]{0,100}\z")) list.Add(n);
+                    if(n!=null && Convert.ToInt32(k.GetValue("Version",0))==2 && Regex.IsMatch(n,@"\A[a-zA-Z0-9][a-zA-Z0-9._ -]{0,100}\z")) {
+                        list.Add(n);
+                        if(string.Equals(sub,defaultId,StringComparison.OrdinalIgnoreCase)) systemDefault=n;
+                    }
                 }
         }
         return list.ToArray();

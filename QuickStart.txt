@@ -9,6 +9,8 @@ WSL Agent Launcher  |  Windows 11 x64 自用安装包
 安装前请准备 Windows Terminal 和带 Bash 的 WSL 2，在 WSL 内安装需要的命令行工具。
 首次默认开启 Codex、Claude Code 和 agy。升级保留原设置。安装成功后可以移走解压目录。
 
+如果旧版选错了发行版，请在设置中手动切换到安装工具的发行版，例如 Ubuntu-22.04（系统默认）。
+
 换电脑
 在旧电脑的设置中点击“导出 JSON”，在新电脑点击“导入 JSON”。核对命令和权限后再确认。
 配置是明文，请单独保管。此 ZIP 不包含你的配置、账号或工具凭据。

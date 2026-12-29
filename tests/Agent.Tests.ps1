@@ -10,6 +10,16 @@ function Assert-Rejected([scriptblock]$test,[string]$message) {
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("LauncherTest-"+[guid]::NewGuid())
 [void][IO.Directory]::CreateDirectory($tmp)
 try {
+    $absent = @{state='absent'}
+    $helpers = @('WSL-Rescue','docker-desktop-data','docker-desktop')
+    $names = $helpers + 'Ubuntu-22.04'
+    Assert-True ((Select-LauncherDistribution $names 'Ubuntu-22.04' $absent) -eq 'Ubuntu-22.04') 'prefer default'
+    Assert-True ((Select-LauncherDistribution $names 'WSL-Rescue' $absent) -eq 'Ubuntu-22.04') 'skip rescue'
+    Assert-True ((Select-LauncherDistribution $names '' $absent) -eq 'Ubuntu-22.04') 'missing default'
+    Assert-True (!(Select-LauncherDistribution $helpers 'docker-desktop' $absent)) 'manual choice'
+    Assert-True (!(Select-LauncherDistribution @() '' $absent)) 'no distro'
+    Assert-True ((Select-LauncherDistribution @('Ubuntu','Debian') 'Debian' $absent) -eq 'Debian') 'prefer Debian'
+    Assert-True ((Select-LauncherDistribution $names 'Ubuntu-22.04' @{state='present';distribution='WSL-Rescue'}) -eq 'WSL-Rescue') 'preserve manual choice'
     # Exercise the exact registration command under a normal token with a harmless stand-in.
     $sample = Join-Path $tmp "launcher's test & (1).txt"
     [IO.File]::WriteAllText($sample,'approved fixture')
@@ -27,12 +37,12 @@ try {
     Assert-Rejected { New-LauncherRegistrationCommand $sample 'invalid' } 'Invalid package hash'
     $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
         windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
-    $v = [version]'2.1.3.0'
+    $v = [version]'2.1.4.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'install') 'fresh install'
     $info.installed=$true
     $info.version='2.0.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'upgrade') 'upgrade'
-    $info.version='2.1.3.0'
+    $info.version='2.1.4.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'verify') 'same version'
     Assert-Rejected {Get-LauncherPlan $info '2.0.0.0'} 'downgrade'
     $info.expectedIdentity=$false

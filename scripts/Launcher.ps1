@@ -30,20 +30,34 @@ function Get-LauncherSettings([string]$Path) {
     } catch { return @{state='unreadable'} }
 }
 
+# Mirrors Terminal.Preferred. An explicit selection always wins, even for a helper.
+function Select-LauncherDistribution([string[]]$Names, [string]$SystemDefault, $Settings) {
+    if ($Settings.state -eq 'present') { return $Settings.distribution }
+    if ($Settings.state -ne 'absent') { return }
+    $candidates = @($Names | Where-Object { $_ -and $_ -notmatch '^(wsl-rescue|docker-desktop|rancher-desktop|podman-machine)($|[-._ ])' })
+    if ($SystemDefault -cin $candidates) { return $SystemDefault }
+    if ('Ubuntu' -cin $candidates) { return 'Ubuntu' }
+    [array]::Sort($candidates, [StringComparer]::OrdinalIgnoreCase)
+    $candidates | Where-Object { $_ -match '^(ubuntu|debian|fedora|opensuse|sles|kali|archlinux|alpine|oraclelinux|almalinux|rockylinux)($|[-._ 0-9])' } | Select-Object -First 1
+}
+
 function Get-LauncherEnvironment {
     $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
     $distros = @()
+    $systemDefault = $null
     $root = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
     if (Test-Path $root) {
+        $defaultId = (Get-Item -LiteralPath $root).GetValue('DefaultDistribution')
         $distros = @(Get-ChildItem $root | ForEach-Object {
             $name = $_.GetValue('DistributionName')
-            if ($_.GetValue('Version') -eq 2 -and $name -match '^[a-z0-9][a-z0-9._ -]{0,100}$') { $name }
+            if ($_.GetValue('Version') -eq 2 -and $name -match '^[a-z0-9][a-z0-9._ -]{0,100}$') {
+                if ($_.PSChildName -eq $defaultId) { $systemDefault = $name }
+                $name
+            }
         })
     }
     $settings = Get-LauncherSettings $LauncherSettings
-    $selected = if ($settings.state -eq 'present') { $settings.distribution }
-                elseif ('Ubuntu' -in $distros) { 'Ubuntu' }
-                elseif ($distros.Count) { $distros[0] }
+    $selected = Select-LauncherDistribution $distros $systemDefault $settings
     $pkg = Get-AppxPackage -Name Local.WslTrio -ErrorAction Stop
     $build = [int]$os.CurrentBuildNumber
     $platform = $build -ge 22000 -and $os.InstallationType -eq 'Client' -and $env:PROCESSOR_ARCHITECTURE -eq 'AMD64'
@@ -51,10 +65,11 @@ function Get-LauncherEnvironment {
     $hasWsl = Test-Path "$env:SystemRoot\System32\wsl.exe"
     [pscustomobject]@{
         windowsBuild=$build; windows11x64=$platform; terminalAlias=$terminal; wsl=$hasWsl
-        distributions=$distros; selected=$selected; settings=$settings
+        distributions=$distros; systemDefault=$systemDefault; selected=$selected; settings=$settings
         installed=[bool]$pkg; version=[string]$pkg.Version; packageStatus=[string]$pkg.Status
         expectedIdentity=(!$pkg -or $pkg.PackageFamilyName -eq $LauncherFamily)
-        ready=($platform -and $terminal -and $hasWsl -and $selected -in $distros)
+        ready=($platform -and $terminal -and $hasWsl -and $distros.Count -gt 0 -and
+            ($settings.state -eq 'absent' -or $selected -in $distros))
     }
 }
 
@@ -125,6 +140,7 @@ function Get-LauncherReport([switch]$ProbeTools,[string]$ExpectedVersion) {
     if (!$envInfo.windows11x64) { $issues += 'unsupportedPlatform' }
     if (!$envInfo.terminalAlias) { $issues += 'terminalAliasMissing' }
     if (!$envInfo.wsl -or !$envInfo.distributions.Count) { $issues += 'wsl2Missing' }
+    elseif (!$envInfo.selected -and $envInfo.settings.state -eq 'absent') { $issues += 'selectDistribution' }
     elseif ($envInfo.selected -notin $envInfo.distributions) { $issues += 'distributionMissing' }
     if (!$envInfo.installed) { $issues += 'notInstalled' }
     elseif (!$envInfo.expectedIdentity) { $issues += 'unexpectedIdentity' }

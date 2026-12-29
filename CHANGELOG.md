@@ -1,5 +1,10 @@
 # Changes
 
+## v2.1.4
+
+- Prefer the system default WSL 2 distribution during setup, diagnostics and launch. Skip known helper distributions during automatic selection.
+- Label the system default in settings. Ask for a manual choice if there is no suitable candidate. Previously saved choices are preserved.
+
 ## v2.1.3
 
 - Limit elevation to registration, verify the user and recheck the locked MSIX. Package only explicitly listed files.

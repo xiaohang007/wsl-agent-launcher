@@ -50,12 +50,14 @@ internal sealed partial class App : Window {
         try {
             if(args.Length==2 && args[0]=="--launch"){
                 var c=File.Exists(Config.FileName)?Config.Read(Config.FileName):Config.ForThisMachine();
+                if(c.menu && c.distribution==null)
+                    throw new InvalidOperationException("Select a WSL 2 distribution in WSL Agent Launcher / 请先打开 WSL Agent Launcher 选择发行版");
                 if(c.menu) Terminal.Launch(c,Encoding.UTF8.GetString(Convert.FromBase64String(args[1])));
                 return 0;
             }
             if(args.Length==1 && args[0]=="--migrate"){
                 var c=Config.ForThisMachine();
-                if(!File.Exists(Config.FileName) && MessageBox.Show(c.Chinese?"保留旧版三个标签及 Codex、Claude 的完全访问权限？选择“否”使用默认权限。":"Keep legacy tabs and full access for Codex and Claude? Choose No for standard permissions.",TitleText,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)
+                if(c.distribution!=null && !File.Exists(Config.FileName) && MessageBox.Show(c.Chinese?"保留旧版三个标签及 Codex、Claude 的完全访问权限？选择“否”使用默认权限。":"Keep legacy tabs and full access for Codex and Claude? Choose No for standard permissions.",TitleText,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)
                     { var legacy=Config.Defaults(true); legacy.distribution=c.distribution; legacy.Write(Config.FileName); }
                 return 0;
             }
@@ -142,9 +144,10 @@ internal sealed partial class App : Window {
         status=Text("✓  "+T("已自动保存","Auto-saved"),12,green);
         status.Margin=new Thickness(0,0,12,0);
         DockIt(root,Pair(H(brand,Text(TitleText,23,ink,true)),H(status,language)),Dock.Top,18);
-        var distros=Terminal.Distros().Union(new[]{cfg.distribution}).ToArray();
-        var distro=Combo(distros,Array.IndexOf(distros,cfg.distribution),i=>{cfg.distribution=distros[i];installed=null;Save();Scan();});
-        distro.MaxWidth=166;
+        var distros=Terminal.Distros(out var systemDefault).Union(new[]{cfg.distribution}).ToArray();
+        var labels=distros.Select(d=>d==systemDefault?d+T("（系统默认）"," (system default)"):d).ToArray();
+        var distro=Combo(labels,Array.IndexOf(distros,cfg.distribution),i=>{cfg.distribution=distros[i];installed=null;Save();Scan();});
+        distro.MaxWidth=245;
         var preview=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};
         var active=cfg.agents.Where(a=>a.enabled).ToArray();
         foreach(var a in active){
@@ -188,7 +191,7 @@ internal sealed partial class App : Window {
         var names=new StackPanel{VerticalAlignment=VerticalAlignment.Center};names.Children.Add(name);names.Children.Add(description);
         bool custom=a.id=="custom", detected=installed!=null && installed.Contains(a.id);
         var found=Text(custom?T("自定义","Custom"):installed==null?(scanError==null?T("检测中","Scanning"):T("检测失败","Scan failed")):detected?T("●  已安装","●  Installed"):T("未检测到","Not found"),12,detected&&!custom?green:muted);
-        found.Width=90; found.ToolTip=scanError;
+        found.Width=90; found.ToolTip=scanError??(!custom && !detected?T("请检查所选发行版和工具安装路径","Check the WSL distribution and tool path"):null);
         var permission=Text(a.permission=="full"?T("完全访问","Full access"):custom?T("自定义","Custom"):T("默认权限","Default"),12,a.permission=="full"?amber:muted,true);permission.Width=89;
         var up=Glyph("\uE74A",T("上移","Up"),()=>Move(a,index-1));up.IsEnabled=index>0;
         var down=Glyph("\uE74B",T("下移","Down"),()=>Move(a,index+1));down.IsEnabled=index<cfg.agents.Count-1;

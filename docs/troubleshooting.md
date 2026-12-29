@@ -6,6 +6,7 @@ Run scripts/diagnose.ps1 from 64-bit Windows PowerShell. Add -ProbeTools only wh
 |---|---|
 | unsupportedPlatform | Use Windows 11 x64 and 64-bit PowerShell. 检查系统和 PowerShell 架构。 |
 | terminalAliasMissing | Check Windows Terminal and the wt.exe execution alias. 检查终端安装和应用执行别名。 |
+| selectDistribution | Open settings and choose a trusted WSL 2 distribution. 请在设置中手动选择可信的发行版。 |
 | wsl2Missing / distributionMissing | Inspect wsl.exe -l -v and select an installed WSL 2 distro. 选择已安装的 WSL 2 发行版。 |
 | notInstalled / versionMismatch | Verify the account and intended package. 检查 Windows 账号和目标版本。 |
 | unexpectedIdentity / packageUnhealthy / registrationIncomplete | Stop and inspect AppX deployment logs and package source. 检查包来源、文件和应用部署日志。 |
