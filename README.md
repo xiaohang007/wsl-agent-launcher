@@ -2,11 +2,13 @@
 
 简体中文 · [English](README.en.md)
 
-**[下载 Windows 11 x64 安装包](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.4/WSL-Agent-Launcher-2.1.4-x64-Personal.zip)** · [v2.1.4 预发布版](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.1.4) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.1.4/WSL-Agent-Launcher-2.1.4-x64-Personal.zip.sha256)
+**[下载 Windows 11 x64 安装包](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.0/WSL-Agent-Launcher-2.2.0-x64-Personal.zip)** · [v2.2.0 预发布版](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.2.0) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.0/WSL-Agent-Launcher-2.2.0-x64-Personal.zip.sha256)
 
 在 Windows 11 的文件夹空白处或文件夹图标上点右键，选择 **启动 WSL Agents**。Windows Terminal 会打开一个新窗口，每个工具占一个标签页，都在你选中的目录里启动。默认选中最左侧的标签页。
 
 **打开设置**　按 `Win` 键，搜索 `WSL Agent Launcher`，按回车。
+
+**快捷键（可选）**　在设置里开启 `Ctrl+Alt+G`，然后在资源管理器的当前标签页按下组合键即可启动。助手默认关闭，开启后随 Windows 登录运行。快捷键独立于右键菜单，会立即执行已启用的命令，请只在可信目录中使用。
 
 <table>
   <tr>
@@ -37,8 +39,8 @@
 把下面这段话复制给能访问 GitHub 和本机 Windows PowerShell 的编程助手，让它帮你检查环境并安装。无需额外安装 Skill。
 
 ```text
-请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.1.4/INSTALL_AGENT.md
-检查这台电脑的环境，从 xiaohang007/wsl-agent-launcher 的 v2.1.4 源码在本机构建。
+请阅读 https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.2.0/INSTALL_AGENT.md
+检查这台电脑的环境，从 xiaohang007/wsl-agent-launcher 的 v2.2.0 源码在本机构建。
 如果缺少工具，请列出缺失项。安装或升级前，先说明计划和权限影响，等我确认。
 首次安装按已检测的工具初始化，升级保留配置。核对版本、菜单注册和拦截情况。
 请说明是否实际验证了右键菜单。系统提示和工作区信任由我确认，不要修改安全策略。
