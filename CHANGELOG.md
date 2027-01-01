@@ -1,5 +1,9 @@
 # Changes
 
+## v2.2.1 (local build)
+
+- Show a tray icon while the Explorer shortcut helper runs. Open or restore settings from the icon, or exit the helper until next sign-in.
+
 ## v2.2.0 (preview)
 
 - Add an optional Ctrl+Alt+G shortcut for the active Explorer tab, independent of the context menu. Enable it in settings to start the helper immediately and at sign-in.

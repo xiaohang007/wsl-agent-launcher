@@ -23,14 +23,7 @@ static wstring sibling(const wchar_t* name) {
     return full.substr(0,full.find_last_of(L'\\')+1)+name;
 }
 
-static HRESULT launch(const wstring& folder,bool shortcut=false) {
-#ifdef TRIO_TEST
-    auto program=sibling(L"CoreTest.exe");
-    auto line=L"\""+program+L"\" \""+folder+L"\"";
-#else
-    auto program=sibling(L"Trio.exe");
-    auto line=L"\""+program+(shortcut ? L"\" --shortcut " : L"\" --launch ")+encode(folder);
-#endif
+static HRESULT startProgram(const wstring& program,wstring line) {
     wchar_t sys[MAX_PATH];
     UINT n=GetSystemDirectoryW(sys, MAX_PATH);
     if (!n || n>=MAX_PATH) return E_FAIL;
@@ -41,4 +34,15 @@ static HRESULT launch(const wstring& folder,bool shortcut=false) {
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return S_OK;
+}
+
+static HRESULT launch(const wstring& folder,bool shortcut=false) {
+#ifdef TRIO_TEST
+    auto program=sibling(L"CoreTest.exe");
+    auto line=L"\""+program+L"\" \""+folder+L"\"";
+#else
+    auto program=sibling(L"Trio.exe");
+    auto line=L"\""+program+(shortcut ? L"\" --shortcut " : L"\" --launch ")+encode(folder);
+#endif
+    return startProgram(program,std::move(line));
 }

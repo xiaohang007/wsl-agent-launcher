@@ -15,6 +15,8 @@
 using Microsoft::WRL::ComPtr;
 using std::wstring;
 #include "Launch.h"
+#include "Options.h"
+#include "Tray.h"
 
 namespace {
 constexpr int keyId=0x574c;
@@ -90,6 +92,10 @@ void CALLBACK foreground(HWINEVENTHOOK,DWORD,HWND,LONG,LONG,DWORD,DWORD) {
 int listen(HANDLE stop,HANDLE ready) {
     MSG msg{};
     PeekMessageW(&msg,nullptr,0,0,PM_NOREMOVE);
+#ifndef SHORTCUT_TEST
+    Tray tray;
+    if(!tray.create()) return 2;
+#endif
     auto hook=SetWinEventHook(EVENT_SYSTEM_FOREGROUND,EVENT_SYSTEM_FOREGROUND,nullptr,
                               foreground,0,0,WINEVENT_OUTOFCONTEXT);
     if(!hook) return 2;
@@ -132,6 +138,11 @@ int listen(HANDLE stop,HANDLE ready) {
 #ifdef SHORTCUT_TEST
 int wmain(int argc,wchar_t** argv) {
     winrt::init_apartment(winrt::apartment_type::single_threaded);
+    if(argc==2 && !wcscmp(argv[1],L"--tray")) {
+        Tray tray;
+        if(!tray.create()) return 2;
+        return tray.test();
+    }
     if(argc==2 && !wcscmp(argv[1],L"--listen")) {
         if(!acquire()) return 3;
         UnregisterHotKey(nullptr,keyId);

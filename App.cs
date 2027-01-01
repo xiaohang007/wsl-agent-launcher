@@ -22,7 +22,7 @@ internal sealed partial class App : Window {
     HashSet<string> installed;
     string scanError;
     int generation;
-    bool dark;
+    bool dark, displayedListener;
     string T(string zh,string en)=>cfg.Chinese?zh:en;
     static Brush B(string hex)=> (Brush)new BrushConverter().ConvertFromString(hex);
     Brush ink, muted, line, card, accent, tint, green, amber;
@@ -46,6 +46,26 @@ internal sealed partial class App : Window {
         foreach(var section in new[]{@"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked","ShellState","Policy"})
             SendMessageTimeout(GetShellWindow(),26,IntPtr.Zero,section,2,600,out r);
     }
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window,int command);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr window);
+    static void ShowExistingSettings() {
+        using(var current=System.Diagnostics.Process.GetCurrentProcess()) {
+            foreach(var other in System.Diagnostics.Process.GetProcessesByName(current.ProcessName))
+                using(other) {
+                    try {
+                        if(other.Id==current.Id || other.SessionId!=current.SessionId ||
+                           other.MainWindowTitle!=TitleText || other.MainModule.FileName!=current.MainModule.FileName) continue;
+                        var window=other.MainWindowHandle;
+                        if(IsIconic(window)) ShowWindow(window,9); // SW_RESTORE
+                        SetForegroundWindow(GetLastActivePopup(window));
+                        return;
+                    } catch(InvalidOperationException) {} // Window closed during enumeration.
+                      catch(System.ComponentModel.Win32Exception) {}
+                }
+        }
+    }
     [STAThread] static int Main(string[] args) {
         try {
             if(args.Length==2 && (args[0]=="--launch" || args[0]=="--shortcut")){
@@ -66,9 +86,8 @@ internal sealed partial class App : Window {
             }
             bool owner;
             using(var mutex=new System.Threading.Mutex(true,@"Local\WSLAgentLauncher.Settings",out owner)){
-                var c=Config.Defaults();
-                if(!owner){MessageBox.Show(c.Chinese?"设置窗口已打开。":"Settings are already open.",TitleText);return 0;}
-                c=ReadForSettings();
+                if(!owner){ShowExistingSettings();return 0;}
+                var c=ReadForSettings();
                 if(c==null)return 1;
                 var app=new Application();
                 app.DispatcherUnhandledException+=(s,e)=>{MessageBox.Show(e.Exception.Message,TitleText);e.Handled=true;};
@@ -98,6 +117,7 @@ internal sealed partial class App : Window {
               <Trigger Property='IsPressed' Value='True'><Setter TargetName='bg' Property='Opacity' Value='0.72'/></Trigger>
               <Trigger Property='IsEnabled' Value='False'><Setter TargetName='bg' Property='Opacity' Value='0.45'/></Trigger>
             </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>"));
+        Activated+=(s,e)=>{ if(!changingShortcut && displayedListener!=ShortcutRunning()) Draw(); };
         Draw(); Loaded+=(s,e)=>Scan();
     }
     static Config Clone(Config c)=>new Config { language=c.language, distribution=c.distribution, menu=c.menu, agents=c.agents.Select(a=>a.Copy()).ToList() };
@@ -177,12 +197,12 @@ internal sealed partial class App : Window {
             Text("    "+(blocked?T("系统已拦截","Blocked"):cfg.menu?T("启动 WSL Agents","Launch WSL Agents"):T("已关闭","Hidden")),12,blocked?amber:muted)),
             H(Btn(T("诊断","Diagnose"),Diagnose),Btn(T("刷新菜单","Refresh menu"),()=>{Notify();status.Text=T("已请求刷新","Refresh sent");}))),10);
         DockIt(root,menu,Dock.Bottom,11);
-        bool listening=ShortcutRunning();
+        bool listening=displayedListener=ShortcutRunning();
         var shortcut=Switch(listening,ToggleShortcut,T("资源管理器快捷键","Explorer shortcut")+" Ctrl+Alt+G");
         shortcut.IsEnabled=!changingShortcut;
         var hotkeys=Box(Pair(H(shortcut,Text("  Ctrl + Alt + G",14,ink,true),
             Text("    "+T("在当前文件夹启动","Launch in the current Explorer folder"),12,muted)),
-            Text(listening?T("已开启 · 登录时启动","On · Starts at sign-in"):T("已关闭","Off"),12,listening?green:muted)),10);
+            Text(listening?T("托盘运行中 · 登录时启动","In tray · Starts at sign-in"):T("未运行","Not running"),12,listening?green:muted)),10);
         DockIt(root,hotkeys,Dock.Bottom,9);
         rows=new StackPanel();
         scroller=new ScrollViewer{Content=rows,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};

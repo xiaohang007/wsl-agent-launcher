@@ -4,6 +4,10 @@
 
 **资源管理器快捷键（2.2.0 起）**　打开设置中的 Ctrl+Alt+G 开关，助手会立即运行并随 Windows 登录启动。打开可信文件夹后按 Ctrl+Alt+G，直接在当前标签页的目录执行已启用的命令和权限，无需选中文件。“此电脑”等虚拟位置无法启动。关闭此开关会停止助手。快捷键开关独立于右键菜单，不随 JSON 迁移。
 
+**Tray (2.2.1+)** The helper shows a notification icon while running. Check the hidden icons menu if necessary. Double-click to open settings or right-click to exit until next sign-in. Turn the shortcut off in settings to disable sign-in startup.
+
+**托盘（2.2.1 起）** 快捷键助手运行时，任务栏右下角会显示应用图标，也可能收在“显示隐藏的图标”（^）里。双击图标打开设置，右键可退出助手，下次登录恢复。要取消随登录启动，请在设置里关闭快捷键。
+
 The settings window saves changes automatically. Open **WSL Agent Launcher** from Start. Select a WSL 2 distribution, enable tabs and drag their handles or use the arrows. Use the pencil to edit names, colors and permissions. A custom tab runs a Bash command. The launcher does not install agents or manage sign-ins.
 
 在开始菜单打开 **WSL Agent Launcher**。选择发行版、启用标签、拖动排序，点击铅笔可编辑名称、颜色和权限。自定义命令由 Bash 执行。应用不安装第三方工具，也不管理它们的账号。

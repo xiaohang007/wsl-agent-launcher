@@ -6,6 +6,8 @@ $info = Get-LauncherEnvironment
 if (!$Distribution) { $Distribution = $info.selected }
 if (!$Distribution -or $Distribution -cnotin $info.distributions) { throw 'Specify an installed WSL 2 distribution with -Distribution.' }
 $previousDistro = $env:WSL_LAUNCHER_TEST_DISTRO
+& "$PSScriptRoot\ShortcutTest.exe" --tray
+if ($LASTEXITCODE) { throw "Notification area registration or recovery failed ($LASTEXITCODE)" }
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $element = [Windows.Automation.AutomationElement]
@@ -37,7 +39,13 @@ try {
     foreach ($tool in 'Codex','Claude','agy') {
         $file = Join-Path $folder ".test-$tool"
         for ($i=0;$i -lt 60 -and !(Test-Path -LiteralPath $file);$i++) { Start-Sleep -Milliseconds 200 }
-        if ((Get-Content -LiteralPath $file -Encoding UTF8) -cne $expected) { throw "Directory mismatch in $tool" }
+        $actual = Get-Content -LiteralPath $file -Encoding UTF8
+        if ($actual -cne $expected) {
+            # Explorer may normalize the spelling of Windows path components.
+            # Check directory identity in WSL, including on case-sensitive volumes.
+            & wsl.exe -d $Distribution --exec /usr/bin/test $actual -ef $expected
+            if ($LASTEXITCODE) { throw "Directory mismatch in $tool" }
+        }
     }
     # Check the actual selection without changing it via UI Automation.
     Start-Sleep -Milliseconds 400
