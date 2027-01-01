@@ -1,6 +1,6 @@
 # Changes
 
-## v2.2.1 (local build)
+## v2.2.1 (preview)
 
 - Show a tray icon while the Explorer shortcut helper runs. Open or restore settings from the icon, or exit the helper until next sign-in.
 

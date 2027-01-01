@@ -2,13 +2,15 @@
 
 [简体中文](README.md) · English
 
-**[Download for Windows 11 x64](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.0/WSL-Agent-Launcher-2.2.0-x64-Personal.zip)** · [v2.2.0 preview](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.2.0) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.0/WSL-Agent-Launcher-2.2.0-x64-Personal.zip.sha256)
+**[Download for Windows 11 x64](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.1/WSL-Agent-Launcher-2.2.1-x64-Personal.zip)** · [v2.2.1 preview](https://github.com/xiaohang007/wsl-agent-launcher/releases/tag/v2.2.1) · [SHA256](https://github.com/xiaohang007/wsl-agent-launcher/releases/download/v2.2.1/WSL-Agent-Launcher-2.2.1-x64-Personal.zip.sha256)
 
 Right-click a folder or the blank space inside it on Windows 11 and choose **Launch WSL Agents**. Windows Terminal opens one new window with a tab for each tool. All tabs start in that folder, with the leftmost tab selected.
 
 **Open settings** by pressing `Win`, searching for `WSL Agent Launcher`, and pressing Enter.
 
 **Optional shortcut** Enable `Ctrl+Alt+G` in settings to launch from the active File Explorer tab. The helper is off by default. Once enabled, it starts at Windows sign-in and works independently of the context menu. Use it only in trusted folders because it runs enabled commands immediately.
+
+**Tray icon** When the shortcut is on, look for the launcher icon in the taskbar notification area or under `^`. Double-click it to open or restore settings. Right-click to exit until next sign-in. Turn the shortcut off in settings to disable automatic startup.
 
 <table>
   <tr>
@@ -39,8 +41,8 @@ The locally built [MSIX is unsigned](https://learn.microsoft.com/windows/msix/pa
 Copy this prompt into a coding assistant that can access GitHub and Windows PowerShell on your PC. No additional Skill is required.
 
 ```text
-Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.2.0/INSTALL_AGENT.md
-Check this PC and build xiaohang007/wsl-agent-launcher locally from tag v2.2.0.
+Read https://github.com/xiaohang007/wsl-agent-launcher/blob/v2.2.1/INSTALL_AGENT.md
+Check this PC and build xiaohang007/wsl-agent-launcher locally from tag v2.2.1.
 List any missing tools. Explain the plan and permissions and wait for my approval before installing or upgrading.
 Initialize detected tools on first install and preserve settings on upgrade.
 Verify the version, menu registration and restrictions. Tell me whether you actually tested the context menu.
