@@ -1,5 +1,9 @@
 # Local configuration / 本地配置
 
+**Ctrl+Alt+G (2.2.0+)** — Enable the shortcut in settings to start a helper now and at Windows sign-in. In File Explorer, open a trusted folder and press Ctrl+Alt+G. The active tab’s folder is used even if a file is selected. Virtual views such as This PC cannot launch. The shortcut uses your enabled commands and permissions immediately. Turn it off in settings to stop the helper. This device setting stays out of JSON exports.
+
+**资源管理器快捷键（2.2.0 起）**　打开设置中的 Ctrl+Alt+G 开关，助手会立即运行并随 Windows 登录启动。打开可信文件夹后按 Ctrl+Alt+G，直接在当前标签页的目录执行已启用的命令和权限，无需选中文件。“此电脑”等虚拟位置无法启动。关闭此开关会停止助手。快捷键开关独立于右键菜单，不随 JSON 迁移。
+
 The settings window saves changes automatically. Open **WSL Agent Launcher** from Start. Select a WSL 2 distribution, enable tabs and drag their handles or use the arrows. Use the pencil to edit names, colors and permissions. A custom tab runs a Bash command. The launcher does not install agents or manage sign-ins.
 
 在开始菜单打开 **WSL Agent Launcher**。选择发行版、启用标签、拖动排序，点击铅笔可编辑名称、颜色和权限。自定义命令由 Bash 执行。应用不安装第三方工具，也不管理它们的账号。

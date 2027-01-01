@@ -37,12 +37,12 @@ try {
     Assert-Rejected { New-LauncherRegistrationCommand $sample 'invalid' } 'Invalid package hash'
     $info = @{installed=$false; expectedIdentity=$true; ready=$true; selected='Ubuntu'; distributions=@('Ubuntu')
         windows11x64=$true; terminalAlias=$true; wsl=$true; packageStatus='Ok'; settings=@{state='absent'}}
-    $v = [version]'2.1.4.0'
+    $v = [version]'2.2.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'install') 'fresh install'
     $info.installed=$true
     $info.version='2.0.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'upgrade') 'upgrade'
-    $info.version='2.1.4.0'
+    $info.version='2.2.0.0'
     Assert-True ((Get-LauncherPlan $info $v) -eq 'verify') 'same version'
     Assert-Rejected {Get-LauncherPlan $info '2.0.0.0'} 'downgrade'
     $info.expectedIdentity=$false
@@ -86,6 +86,10 @@ try {
         Assert-True ($pkg.version -eq $v) 'MSIX manifest'
         $archive = [IO.Compression.ZipFile]::OpenRead($pkg.path)
         try {
+            Assert-True ($archive.GetEntry('Shortcut.exe').Length -gt 0) 'bundled shortcut'
+            $manifest=[xml][IO.File]::ReadAllText("$root\package\AppxManifest.xml")
+            $task=$manifest.SelectSingleNode("//*[local-name()='StartupTask']")
+            Assert-True ($task.TaskId -eq 'ExplorerShortcut' -and $task.Enabled -eq 'false') 'shortcut opt-in'
             foreach ($file in 'codex-color','claudecode-color','antigravity-color','opencode','qoder-color','deepseek-color','githubcopilot','opencode-dark','qoder-color-dark','githubcopilot-dark') {
                 $entry = $archive.GetEntry("Icons/$file.png")
                 Assert-True ($entry.Length -gt 0) "bundled $file"

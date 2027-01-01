@@ -1,5 +1,9 @@
 # Changes
 
+## v2.2.0 (local build)
+
+- Add an optional Ctrl+Alt+G shortcut for the active Explorer tab, independent of the context menu. Enable it in settings to start the helper immediately and at sign-in.
+
 ## v2.1.4
 
 - Prefer the system default WSL 2 distribution during setup, diagnostics and launch. Skip known helper distributions during automatic selection.

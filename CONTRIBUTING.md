@@ -18,6 +18,8 @@ The build produces WslTrio.msix and SHA256.txt. To collect the package and docum
 
 ## Desktop tests
 
+Run `ShortcutTest.exe --test` in a foreground console to check hotkey availability. For an interactive check, turn off the installed shortcut, run `ShortcutTest.exe --listen`, and switch to Explorer. Open two tabs pointing to different local folders, select one, and press Ctrl+Alt+G. The probe prints the active directory and exits without launching any commands. Repeat on the other tab. Verify the key is released outside Explorer and restore the original setting after testing.
+
 For interactive testing use a trusted WSL 2 distribution with Bash, wslpath and coreutils. Run the following in a logged-in Windows desktop session with Windows Terminal. Replace Debian with your distro or omit the parameter to use the configured selection.
 
 ```bat

@@ -48,11 +48,14 @@ internal sealed partial class App : Window {
     }
     [STAThread] static int Main(string[] args) {
         try {
-            if(args.Length==2 && args[0]=="--launch"){
+            if(args.Length==2 && (args[0]=="--launch" || args[0]=="--shortcut")){
+                bool shortcut=args[0]=="--shortcut";
+                if(shortcut && !ShortcutRunning()) return 1;
                 var c=File.Exists(Config.FileName)?Config.Read(Config.FileName):Config.ForThisMachine();
-                if(c.menu && c.distribution==null)
+                if(!shortcut && !c.menu) return 0;
+                if(c.distribution==null)
                     throw new InvalidOperationException("Select a WSL 2 distribution in WSL Agent Launcher / 请先打开 WSL Agent Launcher 选择发行版");
-                if(c.menu) Terminal.Launch(c,Encoding.UTF8.GetString(Convert.FromBase64String(args[1])));
+                Terminal.Launch(c,Encoding.UTF8.GetString(Convert.FromBase64String(args[1])));
                 return 0;
             }
             if(args.Length==1 && args[0]=="--migrate"){
@@ -174,6 +177,13 @@ internal sealed partial class App : Window {
             Text("    "+(blocked?T("系统已拦截","Blocked"):cfg.menu?T("启动 WSL Agents","Launch WSL Agents"):T("已关闭","Hidden")),12,blocked?amber:muted)),
             H(Btn(T("诊断","Diagnose"),Diagnose),Btn(T("刷新菜单","Refresh menu"),()=>{Notify();status.Text=T("已请求刷新","Refresh sent");}))),10);
         DockIt(root,menu,Dock.Bottom,11);
+        bool listening=ShortcutRunning();
+        var shortcut=Switch(listening,ToggleShortcut,T("资源管理器快捷键","Explorer shortcut")+" Ctrl+Alt+G");
+        shortcut.IsEnabled=!changingShortcut;
+        var hotkeys=Box(Pair(H(shortcut,Text("  Ctrl + Alt + G",14,ink,true),
+            Text("    "+T("在当前文件夹启动","Launch in the current Explorer folder"),12,muted)),
+            Text(listening?T("已开启 · 登录时启动","On · Starts at sign-in"):T("已关闭","Off"),12,listening?green:muted)),10);
+        DockIt(root,hotkeys,Dock.Bottom,9);
         rows=new StackPanel();
         scroller=new ScrollViewer{Content=rows,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var list=Box(scroller,0); list.Padding=new Thickness(1,4,1,4);
@@ -324,6 +334,7 @@ internal sealed partial class App : Window {
         report.AppendLine("WSL 2    "+string.Join(", ",Terminal.Distros()));
         report.AppendLine("Windows Terminal    "+(File.Exists(Terminal.Wt)?"✓":T("未检测到","Not detected")));
         report.AppendLine(T("菜单开关","Menu")+"    "+(cfg.menu?"ON":"OFF"));
+        report.AppendLine("Ctrl+Alt+G    "+(ShortcutRunning()?"ON":"OFF"));
         report.AppendLine(Blocked()?T("系统已拦截此扩展，请联系设备管理员。","Blocked by system. Contact your administrator."):T("未发现匹配的拦截记录","No matching block entry"));
         try {var o=Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid(clsid)));Marshal.ReleaseComObject(o);report.AppendLine("Explorer COM    ✓");}
         catch {report.AppendLine(T("扩展未注册或无法加载","Extension unavailable"));}

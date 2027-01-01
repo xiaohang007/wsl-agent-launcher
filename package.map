@@ -1,4 +1,5 @@
 [Files]
+"package\Shortcut.exe" "Shortcut.exe"
 "package\AppxManifest.xml" "AppxManifest.xml"
 "package\Trio.exe" "Trio.exe"
 "package\Trio.dll" "Trio.dll"
